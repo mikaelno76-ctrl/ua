@@ -11,6 +11,10 @@ let resa=null,sim=null,screen='home',resumePage='home',pointer=null,tapp=null,cl
 // Kartans läge: vad som är valt, om tiden går och senaste beskedet.
 const kui={valt:null,gar:false,besked:''};
 let valdResa=1,synligSedan=0,styr=null;
+// Anonym statistik till adminappen: hur långt ett besök kommer. Proven räknas inte.
+let klarade=0;
+const steg=namn=>{if(!TEST&&window.Tratt)Tratt.steg(namn)};
+if(!TEST&&window.Tratt){Tratt.start('ua');steg('oppnad')}
 // När en ny ruta dyker upp under ett finger som redan är på väg ner ska trycket inte räknas.
 let sparr=0;
 const sparra=()=>{sparr=performance.now()+420};
@@ -101,7 +105,7 @@ function guide(){
   ];
   const entries=items.map(([pic,title,desc])=>'<div class="entry">'+icon(pic)+'<p><b>'+title+'</b><br>'+desc+'</p></div>').join('');
   const hem=guideFran==='home';
-  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>':''),action(hem?'start':'resume',hem?'Starta uppdrag':'Fortsätt','play','primary'),true,'guide');
+  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>':'')+'<p>Anonym statistik: spelet räknar bara hur långt man kommer. Inga kakor, inget namn, inget klockslag.</p>',action(hem?'start':'resume',hem?'Starta uppdrag':'Fortsätt','play','primary'),true,'guide');
 }
 // ---- Startsidan ----
 function ritaHem(){
@@ -132,7 +136,7 @@ function startResa(nr=valdResa,omstart=null){
   resa=new Resa(nr,styrkor,emit);sim=null;
   kui.valt=null;kui.gar=false;kui.besked='';
   home.hidden=true;ui.pause.hidden=false;hallVaken();
-  sound.pause(false);sound.event('start');
+  sound.pause(false);sound.event('start');steg('start');
   visaKarta();
 }
 function visaKarta(){
@@ -234,7 +238,7 @@ function borjaMote(){
   renderer.clear();renderer.resize();
   const g=sim.grupp;
   sim.notify(sim.o?'Kontakt. Hemvärnet på '+sim.o.namn+' ser gruppen.':'Kontakt rakt fram.',2.6);
-  sound.event('enemy');vib(25);
+  sound.event('enemy');vib(25);steg('mote');
   renderer.frame(sim,null,0,null);updateHUD();
 }
 function oppnaKarta(){
@@ -282,6 +286,7 @@ function close(){
 function finish(){
   clearControls();playing=false;screen='result';blad.hidden=true;
   const R=resa,r=R.resultat(),nr=R.nr;
+  steg('rapport');if(r.klarad){klarade++;if([1,2,5].includes(klarade))steg('klarad_'+klarade)}
   let heading,intro;
   const rad=(t,klass='')=>'<li class="'+klass+'">'+t+'</li>';
   if(R.fel){
@@ -324,7 +329,10 @@ function finish(){
   modal(heading,body,actions,false,'slut',R.fel?'':kronor);
   // Raderna kommer en i taget. Rutan följer med ner, så att den sista raden syns när den kommer.
   const kropp=el('panelContent').querySelector('.kropp'),antal=lista.length;
-  for(let i=2;i<=antal;i++)setTimeout(()=>{if(screen==='result'&&kropp.isConnected)kropp.scrollTo({top:kropp.scrollHeight*(i/antal),behavior:'smooth'})},(1.0+i*.32+(i===antal&&r.norrland.length?.8:0))*1000);
+  // Betyget på spelet ligger sist i rutan, under rapporten, tills man har svarat en gång.
+  const rapport=kropp.querySelector('.rapport'),betyg=window.Betyg&&Betyg.ruta({spel:'ua',rubrik:'Sekonden undrar: vad ger du spelet?',nyckel:'ua.betyg'});
+  if(betyg)kropp.append(betyg);
+  for(let i=2;i<=antal;i++)setTimeout(()=>{if(screen==='result'&&kropp.isConnected){const li=rapport.children[i-1];kropp.scrollTo({top:Math.max(kropp.scrollTop,li.offsetTop+li.offsetHeight-kropp.offsetTop-kropp.clientHeight),behavior:'smooth'})}},(1.0+i*.32+(i===antal&&r.norrland.length?.8:0))*1000);
 }
 el('panelContent').addEventListener('click',e=>{
   const id=e.target.closest('button')?.dataset.do;

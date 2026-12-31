@@ -17,6 +17,8 @@ Det här gäller Claude, ChatGPT, Gemini och människor.
 | `karta.js` | Kartan |
 | `sound.js` | Ljudet |
 | `game.js` | Skärmarna, knapparna och tummen |
+| `tratt.js` | Anonym statistik till adminappen: hur långt ett besök kommer. Stegen måste finnas i Supabase (`spel_private.trattsteg`) |
+| `betyg.js` | Stjärnbetyget under slutrapporten |
 | `style.css` | Utseendet och layouten för stående, liggande och låga skärmar |
 
 ## Kör proven efter varje ändring

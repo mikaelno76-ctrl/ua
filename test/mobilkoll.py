@@ -9,11 +9,13 @@ MAT = """(()=>{
   const syns=e=>{if(e.closest('[hidden],[inert]'))return false;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.opacity>.05};
   const ut=[],kn=[...document.querySelectorAll('button')].filter(e=>syns(e)&&!e.disabled);
   const R=kn.map(e=>e.getBoundingClientRect());
+  // Det som är bortrullat i en rullande ruta går inte att trycka på, så där räknas bara den synliga delen.
+  const K=kn.map((e,i)=>{const k=e.closest('.kropp');if(!k)return R[i];const q=k.getBoundingClientRect(),r=R[i],top=Math.max(r.top,q.top),bottom=Math.min(r.bottom,q.bottom);return bottom-top>1?{left:r.left,right:r.right,top,bottom}:null});
   kn.forEach((e,i)=>{const r=R[i],namn=e.id||e.dataset.do||e.dataset.kind||e.dataset.nr||e.className;
     if(r.width<47.5||r.height<47.5)ut.push('liten knapp '+namn+' '+Math.round(r.width)+'×'+Math.round(r.height));
     const rulla=e.closest('.kropp');
     if(!rulla&&(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1))ut.push('knapp utanför skärmen '+namn);
-    for(let j=i+1;j<kn.length;j++){const q=R[j],dx=Math.max(q.left-r.right,r.left-q.right),dy=Math.max(q.top-r.bottom,r.top-q.bottom);
+    for(let j=i+1;j<kn.length;j++){const a=K[i],q=K[j];if(!a||!q)continue;const dx=Math.max(q.left-a.right,a.left-q.right),dy=Math.max(q.top-a.bottom,a.top-q.bottom);
       if(e.contains(kn[j])||kn[j].contains(e))continue;
       if(dx<0&&dy<0)ut.push('knappar på varandra '+namn+' / '+(kn[j].id||kn[j].dataset.do||kn[j].className));
       else if(Math.max(dx,dy)<5.5)ut.push('trångt '+namn+' / '+(kn[j].id||kn[j].dataset.do||kn[j].className)+' '+Math.round(Math.max(dx,dy)))}});
