@@ -35,7 +35,8 @@ let vanster=get('vanster')==='1';
 document.body.classList.toggle('vanster',vanster);
 function vib(m){if(navigator.vibrate&&get('vib')!=='0')try{navigator.vibrate(m)}catch{}}
 let vaken=null;
-function hallVaken(){if(navigator.wakeLock&&!vaken)navigator.wakeLock.request('screen').then(l=>{vaken=l;l.addEventListener('release',()=>{vaken=null})}).catch(()=>{})}
+// Skärmen ska inte slockna medan man ligger på lur. Inbäddad i en annan sida får spelet inte be om det.
+function hallVaken(){if(navigator.wakeLock&&!vaken&&window.top===window)navigator.wakeLock.request('screen').then(l=>{vaken=l;l.addEventListener('release',()=>{vaken=null})}).catch(()=>{})}
 function newView(){
   menuView=fitCanvas(el('sparkles'));renderer.resize();karta.resize();
   if(screen==='karta'&&resa)karta.rita(resa,kui,clock);
