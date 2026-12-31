@@ -1,0 +1,30 @@
+# Kör spelets prov varje gång något ändras: reglerna, fingertrycken och måtten på knappar och text.
+name: Prov
+on:
+  push:
+    branches: [main, prov]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  prov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Reglerna
+        run: node test/regler.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - name: Fingertryck
+        run: |
+          cd test
+          for s in "390 844" "375 553" "667 331"; do echo "== $s"; python3 fingrar.py $s; done
+      - name: Knappar och text
+        run: |
+          cd test
+          for s in "360 640" "375 553" "412 915" "667 331" "915 412"; do python3 mobilkoll.py $s; done

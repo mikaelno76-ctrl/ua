@@ -1,25 +1,48 @@
 'use strict';
+// Skärmarna, knapparna och tummen: startsidan, kartan, mötet i sidovy, understödet och slutrapporten.
 (()=>{
 const el=id=>document.getElementById(id);
-const playfield=el('water'),home=el('home'),hud=el('hud'),shade=el('shade');
-const renderer=makeRenderer(playfield);
-const ui={};for(const id of ['audio','expand','pause','progress','orders','alert','meters','ammo','goals','shoot','backup','assist','readout','footer','start','guide'])ui[id]=el(id);
+const playfield=el('water'),home=el('home'),hud=el('hud'),shade=el('shade'),kartsida=el('karta'),blad=el('blad');
+const renderer=makeRenderer(playfield),karta=makeKarta(el('sjokort'));
+const ui={};for(const id of ['audio','expand','pause','progress','orders','alert','meters','ammo','goals','shoot','shootText','stod','kartknapp','readout','footer','start','startText','guide','resor','ktitel','ktid','ktext','kstyrkor','kga','kgatext','ktillbaka','bladrubrik','bladrad','bladrader','bladstang'])ui[id]=el(id);
 const keys=new Set();
-let sim=null,screen='home',resumePage='home',pointer=null,clock=0,previous=performance.now(),menuView,playing=false,frame=0,lastPaint=0;
+const TEST=!!window.UA_TEST,TIDSFART=14,MUS=matchMedia('(hover:hover) and (pointer:fine)').matches;
+let resa=null,sim=null,screen='home',resumePage='home',pointer=null,tapp=null,clock=0,previous=performance.now(),menuView,playing=false,frame=0,lastPaint=0;
+// Kartans läge: vad som är valt, om tiden går och senaste beskedet.
+const kui={valt:null,gar:false,besked:''};
+let valdResa=1,synligSedan=0,styr=null;
+// När en ny ruta dyker upp under ett finger som redan är på väg ner ska trycket inte räknas.
+let sparr=0;
+const sparra=()=>{sparr=performance.now()+420};
+const sparrad=()=>performance.now()<sparr;
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const action=(id,label,pic,style='secondary')=>'<button class="'+style+'" data-do="'+id+'">'+(pic?icon(pic):'')+label+'</button>';
 const crest='<div class="crest"><i></i>'+icon('tre')+'<i></i></div>';
 const set=(target,str)=>{if(target.textContent!==str)target.textContent=str};
 const hide=(target,yes)=>{if(target.hidden!==!!yes)target.hidden=!!yes};
-const timeText=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+const timeText=n=>Math.floor(Math.max(0,n)/60)+':'+String(Math.floor(Math.max(0,n)%60)).padStart(2,'0');
+const stor=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function get(key){try{return localStorage.getItem('ua.'+key)}catch{return null}}
+function save(key,val){try{localStorage.setItem('ua.'+key,''+val)}catch{}}
+// ---- Kampanjen: vilken resa som står på tur och vilka styrkor som finns kvar ----
+function lasKampanj(){
+  try{const k=JSON.parse(get('kampanj'));if(k&&k.nr>=1&&k.nr<=5&&k.styrkor)return {kronor:{},...k}}catch{}
+  return {nr:1,styrkor:NYA_STYRKOR(),kronor:{}};
+}
+let kampanj=lasKampanj();
+const sparaKampanj=()=>save('kampanj',JSON.stringify(kampanj));
+let vanster=get('vanster')==='1';
+document.body.classList.toggle('vanster',vanster);
+function vib(m){if(navigator.vibrate&&get('vib')!=='0')try{navigator.vibrate(m)}catch{}}
+let vaken=null;
+function hallVaken(){if(navigator.wakeLock&&!vaken)navigator.wakeLock.request('screen').then(l=>{vaken=l;l.addEventListener('release',()=>{vaken=null})}).catch(()=>{})}
 function newView(){
-  menuView=fitCanvas(el('sparkles'));renderer.resize();
-  if(sim)renderer.frame(sim,null,0);
+  menuView=fitCanvas(el('sparkles'));renderer.resize();karta.resize();
+  if(screen==='karta'&&resa)karta.rita(resa,kui,clock);
+  else if(sim)renderer.frame(sim,null,0,null);
   else surfaceMenu(menuView,clock);
 }
-function get(key){try{return localStorage.getItem('sk2.'+key)}catch{return null}}
-function save(key,val){try{localStorage.setItem('sk2.'+key,''+val)}catch{}}
-function clearControls(){pointer=null;keys.clear()}
+function clearControls(){pointer=null;tapp=null;keys.clear()}
 function tool(button,id,str){
   button.querySelector('use').setAttribute('href','#'+id);button.setAttribute('aria-label',str);button.title=str;
 }
@@ -47,204 +70,490 @@ ui.audio.onclick=toggleAudio;ui.expand.onclick=toggleFull;
 el('mag').innerHTML='<i></i>'.repeat(6);
 const cartridge=Array.from(el('mag').children),plates=Array.from(el('hull').children);
 const alertText=ui.alert.querySelector('span'),dangerBar=ui.alert.querySelector('i');
-function modal(title,body,buttons,closable=false,help=false){
-  clearControls();shade.hidden=false;el('dismiss').hidden=!closable;
-  const panel=el('panel');panel.className=help?'guide':'';
-  el('panelContent').innerHTML=crest+'<h2 id="modalHeading">'+title+'</h2>'+body+'<div class="acts">'+buttons+'</div>';
-  panel.scrollTop=0;home.inert=hud.inert=el('tools').inert=true;
-  const first=panel.querySelector('button:not([hidden])');if(first)first.focus({preventScroll:true});
+// En knapp som svarar direkt när fingret landar, också när den andra tummen redan ligger på skärmen.
+function tryck(knapp,gor){
+  knapp.addEventListener('pointerdown',e=>{if(e.button||sparrad())return;e.preventDefault();knapp._ner=performance.now();gor()});
+  knapp.addEventListener('click',()=>{if(performance.now()-(knapp._ner||0)>700&&!sparrad())gor()});
+}
+function modal(title,body,buttons,closable=false,klass='',fast=''){
+  clearControls();sparra();shade.hidden=false;el('dismiss').hidden=!closable;
+  const panel=el('panel');panel.className=klass;
+  el('panelContent').innerHTML=crest+'<h2 id="modalHeading">'+title+'</h2>'+fast+'<div class="kropp">'+body+'</div><div class="acts">'+buttons+'</div>';home.inert=hud.inert=kartsida.inert=el('tools').inert=true;
+  const first=panel.querySelector('.acts button');if(first&&MUS)first.focus({preventScroll:true});
 }
 function hideDialog(){
-  shade.hidden=true;home.inert=hud.inert=el('tools').inert=false;
+  shade.hidden=true;home.inert=hud.inert=kartsida.inert=el('tools').inert=false;
   clearControls();previous=performance.now();
 }
+let guideFran='home';
 function guide(){
-  resumePage=screen;screen='guide';playing=false;sound.pause(true);
+  guideFran=screen==='home'?'home':'pause';
+  if(screen==='play'||screen==='karta')resumePage=screen;
+  screen='guide';playing=false;sound.pause(true);
   const items=[
-    ['touch','Styr med tummen','Håll i vattnet dit du vill åka. Dra för att ändra kurs. Släpp för att sakta in.'],
-    ['waves','Undvik röd sonar','Gå under sökfältet eller in bakom berget. De ljusa skikten bryter sonarn. Lämna den röda cirkeln om en sjunkbomb faller.'],
-    ['target','Identifiera målet','Gå närmare en okänd båt. Besättningen skiljer fiender från egna fartyg och civil trafik.'],
-    ['shot','Avfyra i rätt läge','Håll på den gula ringen. Tiden saktar in när du närmar dig. Tryck på Avfyra torped när du är i läge.'],
-    ['radio','Spara torpeder','Du har sex torpeder till åtta mål. Gå ovanför det övre språngskiktet för att kalla på Visby, helikoptern eller JAS. Störfartygen och ledningsfartyget kräver torpeder.'],
-    ['depth','Håll ett öga på djupet','Under 170 meter börjar skrovet knaka. Stig innan trycket krossar ubåten.']
+    ['touch','Styr med tummen','Håll tummen i vattnet dit du vill åka. Ubåten är tung: den tar fart långsamt och glider länge. Prickarna visar vart den är på väg.'],
+    ['target','Se efter vad det är','Okända fartyg är grå. Gå närmare eller högre upp, så identifieras de. Under språngskiktet är du gömd men nästan blind.'],
+    ['waves','Undvik röd sonar','Dyk under skiktet eller in bakom berget. Faller en sjunkbomb lämnar du den röda cirkeln.'],
+    ['shot','Skjut från rätt läge','I den gula ringen är träffen säker. Längre bort sjunker chansen. Tryck på ett annat fartyg för att byta mål.'],
+    ['radio','Låt andra göra jobbet','Sex torpeder räcker inte till allt. Tryck på Understöd. Sekonden säger vad han tror, men han ser bara det som är identifierat.'],
+    ['map','Kartan','Tiden står stilla när kartan är uppe. Tryck dit du vill och sedan på Gå hit. Hemvärnet ser allt innanför sin ring.']
   ];
   const entries=items.map(([pic,title,desc])=>'<div class="entry">'+icon(pic)+'<p><b>'+title+'</b><br>'+desc+'</p></div>').join('');
-  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E kallar på stöd och Esc pausar.</p>':''),action(resumePage==='home'?'start':'resume',resumePage==='home'?'Starta uppdrag':'Fortsätt','play','primary'),true,true);
+  const hem=guideFran==='home';
+  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>':''),action(hem?'start':'resume',hem?'Starta uppdrag':'Fortsätt','play','primary'),true,'guide');
 }
+// ---- Startsidan ----
+function ritaHem(){
+  const hogst=Math.max(kampanj.nr,...Object.keys(kampanj.kronor).map(n=>Math.min(5,+n+1)),1);
+  ui.resor.innerHTML=RESOR.slice(1).map(r=>{
+    const k=kampanj.kronor[r.nr]||0,last=r.nr>hogst;
+    return '<button class="resa'+(r.nr===valdResa?' vald':'')+'" data-nr="'+r.nr+'"'+(last?' disabled':'')+' aria-label="Resa '+r.nr+', '+r.namn+'"><b>'+r.nr+'</b><span>'+r.namn+'</span><i>'+(icon('krona').repeat(k)||'&nbsp;')+'</i></button>';
+  }).join('');
+  set(ui.startText,valdResa===1&&!Object.keys(kampanj.kronor).length?'Starta uppdrag':'Resa '+valdResa+' · '+RESOR[valdResa].namn);
+}
+ui.resor.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){valdResa=+b.dataset.nr;ritaHem()}});
 function main(){
-  hideDialog();playing=false;sim=null;screen='home';home.hidden=false;hud.hidden=true;ui.pause.hidden=true;sound.pause(false);newView();
+  hideDialog();blad.hidden=true;playing=false;sim=null;resa=null;screen='home';valdResa=kampanj.nr;
+  home.hidden=false;hud.hidden=true;kartsida.hidden=true;ui.pause.hidden=true;sound.pause(false);ritaHem();newView();
 }
-function start(mode=0,checkpoint=null){
+function emit(kind,v){
+  sound.event(kind,v);
+  if(['torpedo','jas','heli','visby','hv','kj','hamnd','crush','sunk'].includes(kind))clearControls();
+  if(kind==='hit'||kind==='crush'||kind==='sunk')vib([60,40,120]);
+  else if(kind==='alarm')vib(90);
+  else if(kind==='impact'||kind==='forlust')vib(40);
+  else if(kind==='ready'||kind==='rapport')vib(15);
+}
+// ---- En resa börjar på kartan, med valet av öar ----
+function startResa(nr=valdResa,omstart=null){
   hideDialog();
-  sim=new Patrol((kind,v)=>{sound.event(kind,v);if(['torpedo','jet','heli','visby','crush','sunk'].includes(kind))clearControls()},mode);
-  if(checkpoint)sim.resumeFrom(checkpoint);
-  screen='play';playing=true;home.hidden=true;hud.hidden=false;ui.pause.hidden=false;
-  renderer.clear();renderer.resize();renderer.frame(sim,null,0);
-  sound.pause(false);sound.event('start');updateHUD();
+  const styrkor=omstart||(nr===kampanj.nr?kampanj.styrkor:NYA_STYRKOR());
+  resa=new Resa(nr,styrkor,emit);sim=null;
+  kui.valt=null;kui.gar=false;kui.besked='';
+  home.hidden=true;ui.pause.hidden=false;hallVaken();
+  sound.pause(false);sound.event('start');
+  visaKarta();
+}
+function visaKarta(){
+  screen='karta';playing=false;clearControls();sparra();
+  kartsida.hidden=false;hud.hidden=true;blad.hidden=true;
+  karta.resize();uppdateraPanel();karta.rita(resa,kui,clock);
+}
+function styrkerad(){
+  const R=resa,d=R.def,del=[['shot',R.torpeder,R.torpeder===1?'torped':'torpeder']];
+  const ord={hv:'hemvärn',kj:'kustjägare',visby:n=>n===1?'korvett':'korvetter',heli:'helikopter',jas:'JAS-rote'};
+  for(const k of d.stod){
+    const n=k==='hv'?(R.fas==='val'?R.hvAntal:R.bemannade.length):k==='kj'?R.styrkor.kj:k==='jas'?1:R.styrkor[k];
+    del.push([STOD[k].bild,n,typeof ord[k]==='function'?ord[k](n):ord[k],k===d.ny&&R.fas==='val',!n]);
+  }
+  return del.map(([b,n,t,ny,slut])=>'<span class="'+(ny?'ny':'')+(slut?' slut':'')+'">'+icon(b)+'<b>'+n+'</b><em>'+t+'</em></span>').join('');
+}
+function beskrivVal(v){
+  const R=resa;
+  const narmast=(x,y)=>R.bemannade.find(o=>Math.hypot(o.x-x,o.y-y)<SIKT);
+  if(v.g){
+    const g=v.g,o=narmast(v.x,v.y);
+    let s='Kontakt på väg mot '+g.hamn.namn+', framme om '+(R.sedd(g)?'':'ungefär ')+timeText(R.troddEta(g)-R.tid)+'. ';
+    s+=g.kand?stor(R.beskriv(g)):'Ingen har sett vad det är.';
+    if(R.def.stod.includes('hv'))s+=o?' Hemvärnet på '+o.namn+' når dit.':' Dit når inget hemvärn.';
+    return s;
+  }
+  if(v.o)return 'Ligg på lur vid '+v.o.namn+'. '+(R.hvLever[v.o.id]?'Hemvärnet där ser allt som går förbi.':'Där finns inget hemvärn.');
+  const o=narmast(v.x,v.y);
+  return 'Gå dit och ligg på lur.'+(o?' Hemvärnet på '+o.namn+' ser området.':'');
+}
+function senasteRop(){
+  const r=resa.rop[resa.rop.length-1];
+  return r&&resa.tid-r.t<45?r.text:'';
+}
+function uppdateraPanel(){
+  const R=resa;if(!R)return;
+  let titel,text,knapp,bild='play';
+  if(R.fas==='val'){
+    titel='Resa '+R.nr+' · '+R.def.namn;
+    text=R.def.text+(innerWidth>innerHeight?' Tryck på en ö för att flytta en grupp.':'');
+    knapp='Kör';
+  }else if(kui.gar){
+    titel=R.fas==='fard'?'På väg':'På lur';
+    text=senasteRop()||(R.fas==='fard'?'Ubåten går mot målet. Tiden går fort på kartan.':'Ubåten ligger stilla och lyssnar. Tryck på kartan för att ge en ny order.');
+    knapp='Stanna';bild='hold';
+  }else{
+    titel='Tiden står stilla';
+    text=(kui.besked?kui.besked+' ':'')+(kui.valt?beskrivVal(kui.valt):R.mote?'Tryck på kartan om du vill lämna det här mötet och gå någon annanstans.':senasteRop()||'Tryck på en kontakt eller en plats på kartan.');
+    knapp=kui.valt?'Gå hit':R.mote?'Tillbaka':'Ligg på lur';
+  }
+  set(ui.ktitel,titel);set(ui.ktext,text);set(ui.kgatext,knapp);
+  ui.kga.querySelector('use').setAttribute('href','#'+bild);
+  set(ui.ktid,R.fas==='val'?'':'Tid '+timeText(R.tid));
+  const rad=styrkerad();if(ui.kstyrkor.innerHTML!==rad)ui.kstyrkor.innerHTML=rad;
+  hide(ui.ktillbaka,!(R.mote&&!kui.gar&&kui.valt));
+}
+function kartTryck(e){
+  if(screen!=='karta'||!resa||e.button||sparrad())return;
+  e.preventDefault();
+  const box=el('sjokort').getBoundingClientRect(),t=karta.traff(resa,e.clientX-box.left,e.clientY-box.top);
+  if(!t)return;
+  if(resa.fas==='val'){
+    if(t.typ==='o'){resa.vaxlaO(t.o.id);sound.event('klick');vib(12)}
+    uppdateraPanel();return;
+  }
+  if(kui.gar){kui.gar=false;resa.mal=null;resa.fas='karta'}
+  kui.besked='';
+  if(t.typ==='kontakt'){
+    if(resa.mote&&t.g===resa.mote.grupp)kui.valt=null;
+    else kui.valt=resa.motesplats(t.g);
+  }else if(t.typ==='o')kui.valt={x:t.o.x+26,y:t.o.y+8,o:t.o};
+  else kui.valt={x:t.x,y:t.y};
+  sound.event('klick');vib(12);uppdateraPanel();
+}
+el('sjokort').addEventListener('pointerdown',kartTryck);
+function kartKnapp(){
+  const R=resa;if(screen!=='karta'||!R)return;
+  sound.event('klick');
+  if(R.fas==='val'){
+    R.fas='karta';const f=R.forslag();
+    if(f){kui.valt=f;R.gaTill(f.x,f.y,f.g)}else R.fas='lur';
+    kui.gar=true;
+  }else if(kui.gar){
+    kui.gar=false;kui.valt=R.mal?{...R.mal,g:kui.valt&&kui.valt.g,o:kui.valt&&kui.valt.o}:null;R.mal=null;R.fas='karta';
+  }else if(kui.valt){
+    if(R.mote){R.lamna();sim=null}
+    R.gaTill(kui.valt.x,kui.valt.y,kui.valt.g);kui.gar=true;kui.besked='';
+  }else if(R.mote){tillbakaTillMotet();return}
+  else{R.fas='lur';kui.gar=true}
+  uppdateraPanel();
+}
+tryck(ui.kga,kartKnapp);
+tryck(ui.ktillbaka,()=>{if(screen==='karta'&&resa&&resa.mote)tillbakaTillMotet()});
+// ---- Mötet i sidovy ----
+function borjaMote(){
+  sim=resa.mote;kui.gar=false;kui.valt=null;kui.besked='';
+  screen='play';playing=true;clearControls();sparra();
+  kartsida.hidden=true;hud.hidden=false;
+  renderer.clear();renderer.resize();
+  const g=sim.grupp;
+  sim.notify(sim.o?'Kontakt. Hemvärnet på '+sim.o.namn+' ser gruppen.':'Kontakt rakt fram.',2.6);
+  sound.event('enemy');vib(25);
+  renderer.frame(sim,null,0,null);updateHUD();
+}
+function oppnaKarta(){
+  if(!playing||!sim||sim.film)return;
+  kui.gar=false;kui.valt=null;kui.besked='';sound.event('klick');
+  visaKarta();
+}
+function tillbakaTillMotet(){
+  screen='play';playing=true;clearControls();sparra();kui.valt=null;
+  kartsida.hidden=true;hud.hidden=false;previous=performance.now();
+  renderer.resize();updateHUD();
+}
+function moteSlut(){
+  const fin=sim.finished,g=sim.grupp;
+  clearControls();
+  if(['sunk','crush','civil','egen'].includes(fin)){resa.fel=fin;finish();return}
+  resa.lamna();sim=null;
+  if(resa.slut){finish();return}
+  kui.besked={rensat:'Gruppen är utslagen.',tomt:'Inga fiender där.',framme:'Resten av gruppen har nått '+g.hamn.namn+'.'}[fin]||'';
+  const f=resa.forslag();kui.valt=f||null;kui.gar=false;
+  visaKarta();
+}
+function visaPaus(){
+  screen='pause';
+  const r=resa.resultat();
+  modal('Pausat','<p>Resa '+resa.nr+' · '+resa.def.namn+'. Du har hejdat '+r.hejdade+' av '+r.fiender+' fientliga fartyg och har '+resa.torpeder+(resa.torpeder===1?' torped':' torpeder')+' kvar.</p>',
+    action('resume','Fortsätt','play','primary')+action('help','Så spelar du','info')+action('hand',vanster?'Knappar för högerhänta':'Knappar för vänsterhänta',null)+action('restart','Börja om resan','again','quiet')+action('menu','Till startskärmen',null,'quiet'),true);
 }
 function pause(){
-  if(!sim||sim.finished)return;
-  playing=false;screen='pause';sound.pause(true);
-  modal('Pausat','<p>Du har slagit ut '+sim.kills+' av '+TOTAL+' fientliga fartyg. '+sim.ammo+' torpeder kvar.</p>',
-    action('resume','Fortsätt','play','primary')+action('help','Så spelar du','info')+action('restart','Börja om','again','quiet')+action('menu','Till startskärmen',null,'quiet'),true);
+  if(!resa||!['play','karta','blad'].includes(screen))return;
+  if(screen==='blad'){stangBlad(false);resumePage='play'}else resumePage=screen;
+  playing=false;sound.pause(true);visaPaus();
 }
 function resume(){
-  hideDialog();screen='play';playing=true;sound.pause(false);
+  hideDialog();sound.pause(false);
+  if(resumePage==='karta'){screen='karta';uppdateraPanel()}
+  else{screen='play';playing=true}
 }
 function close(){
   if(screen==='pause')resume();
-  else if(screen==='guide')resumePage==='home'?main():pause();
+  else if(screen==='guide'){if(guideFran==='home')main();else visaPaus()}
+  else if(screen==='confirm')visaPaus();
 }
+// ---- Slutrapporten ----
 function finish(){
-  clearControls();playing=false;screen='result';
-  const g=sim,win=g.finished==='win';
-  let heading,message,actions;
-  const stats='<div class="stats"><div><b>'+g.kills+' / '+TOTAL+'</b>Mål</div><div><b>'+g.ammo+'</b>Torpeder kvar</div><div><b>'+timeText(g.elapsed)+'</b>Speltid</div></div>';
-  if(win){
-    heading='Fri passage';
-    const record=Number(get('best'+g.mode))||Infinity;
-    if(g.elapsed<record)save('best'+g.mode,g.elapsed);
-    message='Blockaden är bruten. Du tog '+(TOTAL-g.support)+' fartyg själv och fick hjälp med '+g.support+'.';
-    message+='<br>'+(g.spotted?'Fienden upptäckte dig '+g.spotted+(g.spotted===1?' gång.':' gånger.'):'Du klarade dig helt oupptäckt.');
-    message+='</p><p class="hint">'+(g.mode?'Hård patrull':'Öster om Gotland')+' · Bästa tid på enheten '+timeText(Math.min(g.elapsed,record));
-    actions=action('again','Spela igen','play','primary')+action(g.mode?'start':'hard',g.mode?'Vanlig patrull':'Hård patrull',null);
+  clearControls();playing=false;screen='result';blad.hidden=true;
+  const R=resa,r=R.resultat(),nr=R.nr;
+  let heading,intro;
+  const rad=(t,klass='')=>'<li class="'+klass+'">'+t+'</li>';
+  if(R.fel){
+    heading={sunk:'Skrovet gav vika',crush:'Krossad av trycket',civil:'Fel båt',egen:'Fel båt'}[R.fel];
+    intro={sunk:'En sjunkbomb slog ut ubåten. Sök skydd under skiktet, och lämna den röda cirkeln när du blivit upptäckt.',
+      crush:'Du gick för djupt. Skrovet börjar ta stryk under 170 meter.',
+      civil:'Du sänkte ett civilt fartyg som aldrig blev identifierat. Resan avbryts, och du har en del att förklara.',
+      egen:'Du sänkte ett av våra egna fartyg. Resan avbryts, och du har en del att förklara.'}[R.fel];
+  }else if(r.klarad){
+    heading=r.kronor===3?'Fullträff':r.framme?'Uppdraget löst':'Kusten höll';
+    intro=r.framme?'De flesta hejdades, men '+(r.framme===1?'ett fartyg':r.framme+' fartyg')+' nådde hamn.':'Inget fientligt fartyg nådde Gotland.';
   }else{
-    heading={empty:'Slut på torpeder',sunk:'Skrovet gav vika',crush:'Krossad av trycket'}[g.finished]||'Patrullen bruten';
-    message={empty:'Nästa fartyg kräver en torped. Kalla på understöd när du kan för att spara ammunition.',sunk:'En sjunkbomb slog ut ubåten. Sök skydd under sonarn och lämna den röda cirkeln när du blivit upptäckt.',crush:'Du gick ner till '+Math.round(g.p.y)+' meter. Skrovet börjar ta stryk när du passerar 170 meter. Stig när mätaren blir röd.'}[g.finished];
-    const canReturn=g.checkpoint?.kills>0;
-    actions=action(canReturn?'retry':'again',canReturn?'Från senaste sektor':'Försök igen','again','primary')+(canReturn?action('again','Börja om',null):'');
+    heading='Kusten föll';
+    intro=r.framme+' av '+r.fiender+' fartyg nådde hamn. Det är för många.';
   }
-  actions+=action('menu','Till startskärmen',null,'quiet');modal(heading,'<p>'+message+'</p>'+stats,actions);
+  const kronor='<div class="kronor" aria-label="'+r.kronor+' av 3 kronor">'+[1,2,3].map(i=>'<span class="'+(i<=r.kronor?'pa':'')+'" style="animation-delay:'+(.25+i*.28)+'s">'+icon('krona')+'</span>').join('')+'</div>';
+  const lista=[];
+  const delar=[];if(r.sankta)delar.push(r.sankta+(r.sankta===1?' sänkt':' sänkta'));if(r.bordade)delar.push(r.bordade+(r.bordade===1?' bordad':' bordade'));if(r.stoppade)delar.push(r.stoppade+(r.stoppade===1?' stoppad':' stoppade'));
+  lista.push(rad('<b>'+r.hejdade+' av '+r.fiender+'</b> fartyg hejdade'+(R.fel?' när resan bröts':delar.length?' ('+delar.join(', ')+')':'')));
+  if(r.fangar)lista.push(rad('<b>'+r.fangar+'</b> fångar','bra'));
+  if(r.framme&&!R.fel)lista.push(rad('<b>'+r.framme+'</b> nådde hamn','illa'));
+  lista.push(rad('<b>'+r.torpeder+'</b> '+(r.torpeder===1?'torped':'torpeder')+' kvar'));
+  if(r.forluster.length)for(const f of r.forluster)lista.push(rad('Förlorad: '+f,'illa'));
+  else if(!R.fel)lista.push(rad('Inga egna förluster','bra'));
+  // Det sista man får veta är vad flygets frånvaro kostade.
+  for(const n of r.norrland)lista.push(rad('Medan JAS-planen var hos dig förstördes '+n+'.','illa sist'));
+  const body='<p>'+intro+'</p><ul class="rapport">'+lista.map((l,i)=>l.replace('<li class="','<li style="animation-delay:'+(.9+i*.32+(l.includes('sist')?.8:0))+'s" class="')).join('')+'</ul>';
+  let actions;
+  if(r.klarad){
+    kampanj.kronor[nr]=Math.max(kampanj.kronor[nr]||0,r.kronor);
+    // Kampanjen fortsätter alltid från den resa man senast klarade, med de styrkor som då fanns kvar.
+    if(nr<5){kampanj.nr=nr+1;kampanj.styrkor={...R.styrkor}}
+    else{kampanj.nr=1;kampanj.styrkor=NYA_STYRKOR()}
+    sparaKampanj();
+    actions=nr<5?action('next','Nästa resa · '+RESOR[nr+1].namn,'play','primary')+action('again','Spela om','again','quiet halv'):action('menu','Till startskärmen','play','primary')+action('again','Spela om','again','quiet halv');
+    sound.event('win');
+  }else actions=action('again','Försök igen','again','primary');
+  if(!(r.klarad&&nr===5))actions+=action('menu','Startskärmen',null,'quiet halv');
+  kartsida.hidden=true;hud.hidden=true;
+  modal(heading,body,actions,false,'slut',R.fel?'':kronor);
+  // Raderna kommer en i taget. Rutan följer med ner, så att den sista raden syns när den kommer.
+  const kropp=el('panelContent').querySelector('.kropp'),antal=lista.length;
+  for(let i=2;i<=antal;i++)setTimeout(()=>{if(screen==='result'&&kropp.isConnected)kropp.scrollTo({top:kropp.scrollHeight*(i/antal),behavior:'smooth'})},(1.0+i*.32+(i===antal&&r.norrland.length?.8:0))*1000);
 }
 el('panelContent').addEventListener('click',e=>{
   const id=e.target.closest('button')?.dataset.do;
-  if(!id)return;
-  const commands={menu:main,start:()=>start(),again:()=>start(sim?.mode),retry:()=>start(sim.mode,sim.checkpoint),hard:()=>start(1),resume,help:guide,
-    restart:()=>{screen='confirm';modal('Börja om?','<p>Du lämnar den här patrullen och börjar om med sex torpeder.</p>',action('again','Börja om','again','primary')+action('resume','Fortsätt spela',null))}};
+  if(!id||sparrad())return;
+  const commands={menu:main,start:()=>startResa(valdResa),again:()=>startResa(resa.nr,resa.start),next:()=>{valdResa=kampanj.nr;startResa(kampanj.nr)},resume,help:guide,
+    hand:()=>{vanster=!vanster;save('vanster',vanster?'1':'0');document.body.classList.toggle('vanster',vanster);resume()},
+    restart:()=>{screen='confirm';modal('Börja om?','<p>Du lämnar den här resan och börjar om den från kartan.</p>',action('again','Börja om','again','primary')+action('resume','Fortsätt spela',null))}};
   commands[id]?.();
 });
-ui.start.onclick=()=>start();ui.guide.onclick=guide;el('dismiss').onclick=close;ui.pause.onclick=pause;
+ui.start.onclick=()=>startResa(valdResa);ui.guide.onclick=guide;el('dismiss').onclick=close;ui.pause.onclick=pause;
+// ---- Understödet ----
+const antalText={hv:R=>sim.o?(R.hvSkott[sim.o.id]||0)+' pansarskott':'',kj:R=>R.kvar('kj')+(R.kvar('kj')===1?' pluton':' plutoner'),visby:R=>R.styrkor.visby+(R.styrkor.visby===1?' korvett':' korvetter'),heli:()=>'',jas:()=>''};
+function oppnaBlad(){
+  if(!playing||!sim||sim.film||!sim.target)return;
+  playing=false;screen='blad';clearControls();sparra();sound.event('klick');
+  const s=sim.target,r=rad(sim);
+  set(ui.bladrubrik,'Mål: '+(s.known?s.T.namn:'okänd kontakt'));
+  set(ui.bladrad,'Sekonden: '+r.text);
+  ui.bladrader.innerHTML=resa.def.stod.map(kind=>{
+    const k=kanStod(kind,sim),b=k.ok||k.djup?bedom(kind,sim):null;
+    const niva=k.ok?b.niva:'nej',text=k.ok?b.text:k.djup?k.skal:k.skal;
+    const n=antalText[kind](resa);
+    return '<button class="rad '+niva+(r.kind===kind?' rek':'')+'" data-kind="'+kind+'"'+(k.ok?'':' disabled')+'>'+icon(STOD[kind].bild)+'<span><b>'+STOD[kind].namn+(n?' <i>'+n+'</i>':'')+'</b>'+text+'</span></button>';
+  }).join('');
+  blad.hidden=false;hud.inert=el('tools').inert=true;
+  if(MUS)(ui.bladrader.querySelector('button:not([disabled])')||ui.bladstang).focus({preventScroll:true});
+}
+function stangBlad(fortsatt=true){
+  blad.hidden=true;hud.inert=el('tools').inert=false;
+  if(fortsatt){screen='play';playing=true;previous=performance.now();sparra()}
+}
+ui.bladrader.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||sparrad())return;
+  stangBlad();
+  if(sim.act(b.dataset.kind))updateHUD();
+});
+ui.bladstang.onclick=()=>{if(!sparrad())stangBlad()};
 function act(kind){if(playing&&sim.act(kind))updateHUD()}
-ui.shoot.onclick=()=>act('torpedo');ui.backup.onclick=()=>act('backup');
+tryck(ui.shoot,()=>{if(performance.now()-synligSedan>350){act('torpedo');vib(30)}});
+tryck(ui.stod,oppnaBlad);tryck(ui.kartknapp,oppnaKarta);
+// ---- Tummen i vattnet ----
+function skylt(x,y){
+  let best=null,d=1e9;
+  for(const h of renderer.hits){
+    const dx=Math.abs(x-h.x);
+    if(dx<=h.w/2+10&&y>=h.y-h.up&&y<=h.y+h.down&&dx<d){d=dx;best=h}
+  }
+  return best;
+}
 function steer(e){
   if(!renderer.cam||!sim?.p)return;
   const box=playfield.getBoundingClientRect(),cam=renderer.cam;
   const x=e.clientX-box.left,y=e.clientY-box.top;
   const m=sim.mark;
-  const ring=m&&Math.hypot(x-cam.X(m.x),y-cam.Y(m.y))<clamp((cam.sx+cam.sy)*14,39,71);
+  const ring=m&&sim.ammo>0&&Math.hypot(x-cam.X(m.x),y-cam.Y(m.y))<clamp((cam.sx+cam.sy)*14,39,71);
   if(pointer?.ring&&m&&Math.hypot(pointer.x-x,pointer.y-y)<21)return;
   pointer={id:e.pointerId,x,y,ring:!!ring};
 }
 playfield.addEventListener('pointerdown',e=>{
   if(!playing||sim.film||pointer||e.button!==0)return;
   e.preventDefault();playfield.setPointerCapture(e.pointerId);steer(e);
+  const h=pointer&&!pointer.ring&&skylt(pointer.x,pointer.y);
+  tapp=h?{s:h.s,t:performance.now(),x:pointer.x,y:pointer.y}:null;
 });
-playfield.addEventListener('pointermove',e=>{if(playing&&pointer?.id===e.pointerId)steer(e)});
-for(const type of ['pointerup','pointercancel','lostpointercapture'])playfield.addEventListener(type,e=>{if(pointer?.id===e.pointerId)pointer=null});
+playfield.addEventListener('pointermove',e=>{
+  if(!playing||pointer?.id!==e.pointerId)return;
+  steer(e);
+  if(tapp&&Math.hypot(pointer.x-tapp.x,pointer.y-tapp.y)>14)tapp=null;
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])playfield.addEventListener(type,e=>{
+  if(pointer?.id!==e.pointerId)return;
+  // Ett kort tryck på ett fartyg eller dess skylt väljer det som mål.
+  if(type==='pointerup'&&tapp&&playing&&performance.now()-tapp.t<320&&sim.target!==tapp.s){
+    const forr=sim.target;sim.valj(tapp.s);
+    if(sim.target!==forr){sound.event('klick');vib(15);updateHUD()}
+  }
+  pointer=null;tapp=null;
+});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
-  if(k==='Escape'||k==='KeyP'){if(!e.repeat){if(playing)pause();else close()}e.preventDefault();return}
+  if(k==='Escape'||k==='KeyP'){
+    if(!e.repeat){if(screen==='blad')stangBlad();else if(screen==='play'||screen==='karta')pause();else close()}
+    e.preventDefault();return;
+  }
+  if(screen==='karta'&&(k==='Enter'||k==='Space')&&!e.repeat){kartKnapp();e.preventDefault();return}
+  if(screen==='karta'&&k==='KeyK'&&resa.mote&&!e.repeat){tillbakaTillMotet();return}
   if(!playing)return;
   if(['Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(k))e.preventDefault();
   if(e.repeat||sim.film)return;
   if(k==='Space')act('torpedo');
-  else if(k==='KeyE')act('backup');else if(k==='KeyM')toggleAudio();else keys.add(k);
+  else if(k==='KeyE')oppnaBlad();
+  else if(k==='KeyK')oppnaKarta();
+  else if(k==='KeyT'){
+    const l=sim.ships.filter(s=>!s.nere&&!(s.known&&!s.T.fiende)).sort((a,b)=>a.x-b.x);
+    if(l.length){sim.valj(l[(l.indexOf(sim.target)+1)%l.length]);updateHUD()}
+  }else if(k==='KeyM')toggleAudio();else keys.add(k);
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 function input(){
   const cam=renderer.cam,k=(a,b)=>+(keys.has(a)||keys.has(b));
   let x=k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),y=k('ArrowDown','KeyS')-k('ArrowUp','KeyW');
   let ring=false;
-  if(!x&&!y&&pointer){
+  if(!x&&!y&&pointer&&cam){
+    // Ju längre från ubåten tummen ligger, desto mer maskin. Full fart från 70 bildpunkter.
     x=pointer.x-cam.X(sim.p.x);y=pointer.y-cam.Y(sim.p.y);
     if(Math.abs(x)<11)x=0;if(Math.abs(y)<11)y=0;
-    x/=cam.ax;y/=cam.ay;ring=pointer.ring;
+    x/=70;y/=70;ring=pointer.ring;
   }
   const len=Math.max(1,Math.hypot(x,y));
-  return {x:x/len,y:y/len,ring,radius:36/Math.sqrt(cam.ax*cam.ay)+10};
+  return {x:x/len,y:y/len,ring,radius:cam?36/Math.sqrt(cam.ax*cam.ay)+10:36};
 }
 function updateHUD(){
-  const g=sim,f=g.film,s=g.target;
+  const g=sim,f=g.film,s=g.target,R=resa;
   hide(ui.readout,f);hide(ui.progress,f);hide(ui.alert,true);
-  hide(ui.shoot,!g.ready);hide(ui.backup,!g.canAssist);
+  const kanSkjuta=!f&&s&&g.ammo>0&&g.chans>0;
+  if(kanSkjuta&&ui.shoot.hidden)synligSedan=performance.now();
+  hide(ui.shoot,!kanSkjuta);
+  const kanStodja=!f&&s&&s.known&&s.T.fiende&&R.def.stod.length>0;
+  hide(ui.stod,!kanStodja);hide(ui.kartknapp,f);
   if(f){
-    const status=f.kind==='torpedo'?'Torped i vattnet':assistance[f.kind]?.status;
+    const status=f.kind==='torpedo'?'Torped i vattnet':{hv:'Hemvärnet öppnar eld',kj:'Stridsbåten går in',visby:'Visby öppnar eld',heli:'Helikoptern är på väg',jas:'JAS på väg',hamnd:'Fienden svarar'}[f.kind];
     set(ui.orders,f.impact?'':status||'');return;
   }
-  if(!s)return;
   set(ui.meters,Math.round(g.p.y)+' m');set(ui.ammo,String(g.ammo));
   ui.meters.style.color=g.danger?'#ff8b79':'';
   for(let i=0;i<6;i++)cartridge[i].classList.toggle('spent',i>=g.ammo);
   for(let i=0;i<3;i++)plates[i].classList.toggle('spent',i>=g.hp);
-  set(ui.goals,'Mål '+g.kills+' / '+TOTAL);
+  const kvar=g.grupp.eta-R.tid;
+  set(ui.goals,g.grupp.fiende||!g.ships.every(x=>x.known)?g.grupp.hamn.namn+' om '+timeText(kvar):'Ingen fiende');
+  ui.progress.classList.toggle('brattom',kvar<30);
   let warn='',val=0;
   if(g.danger){
     val=g.stress;warn='Stig!  ·  Skrovtryck '+Math.ceil(val*100)+' %';
   }else if(g.charge){
-    val=1-g.charge.t/2.65;warn=delta(g.charge,g.p)<44?'Sjunkbomb! Lämna cirkeln':'Utanför riskområdet';
+    val=1-g.charge.t/Mote.BOMBTID;warn=delta(g.charge,g.p)<44?'Sjunkbomb! Lämna cirkeln':'Utanför riskområdet';
   }else if(g.exposure>.02){
-    val=g.exposure;warn=g.inBeam?'Sonarn ser dig  ·  Sök skydd':'Du skakar av dig förföljaren';
+    val=g.exposure;warn=g.inBeam?'Sonarn ser dig  ·  Sök skydd':g.sedd?'Periskopet syns  ·  Gå djupare':'Du skakar av dig förföljaren';
   }
   if(warn){
     hide(ui.alert,false);set(alertText,warn);dangerBar.style.width=(val*100)+'%';
   }
-  if(g.canAssist)set(ui.assist,assistance[s.aid].option);
+  const r=rad(g);
+  if(kanSkjuta){
+    const p=Math.round(g.chans*100);
+    set(ui.shootText,(s.known?'Avfyra':'Skjut okänd')+' · '+p+' %');
+    ui.shoot.classList.toggle('osaker',!s.known);ui.shoot.classList.toggle('klar',g.iRing);
+  }
+  ui.stod.classList.toggle('rek',!!(kanStodja&&r.kind));
   let msg='';
   const active=!!pointer||keys.size>0;
-  if(!g.moved&&!active)msg=g.mark?'Håll på den gula ringen för att styra dit.':'Håll i vattnet dit du vill styra ubåten.';
+  if(!g.moved&&!active&&g.bannerTime<=0)msg='Håll tummen i vattnet dit du vill styra.';
   else if(g.danger)msg='Styr uppåt för att minska trycket.';
   else if(g.charge)msg='Undvik den röda cirkeln.';
-  else if(g.ready)msg=g.canAssist?'Välj torped eller understöd.':g.supportInRange?'Skjut eller stig över språngskiktet för understöd.':s.name+'  ·  Klart för avfyrning';
-  else if(g.supportInRange&&!g.canAssist&&!g.ammo)msg='Stig över språngskiktet för att få understöd.';
-  else if(g.mark&&g.slow<.8)msg='Tiden saktar in. Styr in i ringen.';
-  else if(g.inBeam&&g.exposure>.24)msg='Dyk under det röda fältet.';
-  else if(clearance(g.p.x)-g.p.y<4&&active)msg='Stig för att komma förbi klippan.';
-  else if(g.supportInRange&&!g.canAssist)msg='Stig över språngskiktet för radiokontakt med '+assistance[s.aid].name+'.';
-  else if(g.mark&&g.p.x>g.mark.x+24)msg='Skjutläget ligger till vänster.';
-  else if(g.canAssist)msg=s.name+'  ·  Spara en torped med understöd.';
-  else if(g.mark)msg=g.kills===0?'Håll på den gula ringen för att komma i skjutläge.':'Styr in i den gula ringen.';
   else if(g.bannerTime>0)msg=g.banner;
-  else if(s.scan>0&&Math.hypot(s.x-g.p.x,g.p.y*.54)>175)msg='Gå närmare för att identifiera kontakten.';
-  else if(s.scan>0)msg='Besättningen analyserar kontakten …';
-  else if(g.p.x<s.x)msg='Fortsätt åt höger för att hitta nästa fartyg.';
-  else msg='Sök nästa kontakt till vänster.';
+  else if(!s)msg=g.fiender.length?'':'Här finns inget mer att göra.';
+  else if(g.iRing&&g.ammo>0)msg=(s.known?s.T.namn:'Okänd kontakt')+'  ·  '+(s.T.snabb?'Skjutklar, men den är snabb.':'Skjutklar. Säker träff.');
+  else if(g.slow<.8&&g.ammo>0)msg='Tiden saktar in. Styr in i ringen.';
+  else if(g.inBeam&&g.exposure>.24)msg='Dyk under det röda fältet.';
+  else if(g.sedd&&g.exposure>.24)msg='De ser periskopet. Gå djupare.';
+  else if(clearance(g.p.x)-g.p.y<4&&active)msg='Stig för att komma förbi klippan.';
+  else if(!s.known)msg=g.stealth?'Här nere hör vi nästan inget. Stig för att se vad det är.':s.scan>0?'Sekonden analyserar kontakten …':Math.abs(s.x-g.p.x)>330?'Okänd kontakt '+(s.x>g.p.x?'åt höger':'åt vänster')+'. Gå närmare.':'Gå närmare eller högre upp för att se vad det är.';
+  else msg='Sekonden: '+r.text+(r.kind&&r.djup?' Stig över skiktet för radio.':'');
   set(ui.orders,msg);
+}
+// ---- Huvudslingan ----
+function stegaSpel(dt){
+  const dir=input();styr=(pointer||keys.size)?dir:null;
+  for(let v=dt;v>0;v-=1/60)sim.step(Math.min(v,1/60),dir);
+}
+function stegaKarta(dt){
+  if(!kui.gar)return;
+  const h=resa.steg(dt*TIDSFART);
+  if(h==='mote')borjaMote();
+  else if(h==='slut')finish();
+  else if(h==='framme'){kui.gar=false;kui.besked='En grupp har nått '+resa.sist.g.hamn.namn+'.';const f=resa.forslag();kui.valt=f||null;resa.mal=null;resa.fas='karta';vib(60)}
 }
 function draw(now){
   const dt=clamp((now-previous)/1000,0,.22);
   if(dt<.006)return;
   previous=now;clock+=dt;
-  if(playing){
-    const dir=input();
-    for(let v=dt;v>0;v-=1/60)sim.step(Math.min(v,1/60),dir);
-    renderer.frame(sim,pointer,dt);
-    if(sim.finished)finish();
+  if(playing&&screen==='play'){
+    if(!TEST)stegaSpel(dt);
+    renderer.frame(sim,pointer,dt,styr);
+    if(sim.finished)moteSlut();
     else{
       if(!(frame++%2))updateHUD();
       if(!(frame%8))sound.move(sim.p,!sim.film);
     }
+  }else if(screen==='karta'&&resa){
+    if(!TEST)stegaKarta(dt);
+    if(screen==='karta'){karta.rita(resa,kui,clock);if(!(frame++%4))uppdateraPanel()}
   }else if(screen==='home'&&now-lastPaint>33){
     surfaceMenu(menuView,clock);lastPaint=now;
   }
 }
-// Some embedded browsers throttle animation callbacks even while an input is being held.
+// En del inbäddade webbläsare stryper animeringen även medan ett finger ligger på skärmen.
 function loop(){
   draw(performance.now());
   requestAnimationFrame(loop);
 }
 setInterval(()=>{
-  if(!playing||document.hidden)return;
+  if(document.hidden||!(playing||(screen==='karta'&&kui.gar)))return;
   const now=performance.now();
   if(now-previous>54)draw(now);
 },46);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearControls();if(playing)pause();sound.pause(true)}
-  else if(screen==='home'||playing)sound.pause(false);
+  if(document.hidden){clearControls();if(screen==='play'||screen==='karta'||screen==='blad')pause();sound.pause(true)}
+  else{if(screen==='home'||playing)sound.pause(false);if(resa)hallVaken()}
 });
-window.addEventListener('blur',()=>{clearControls();if(playing)pause()});
+window.addEventListener('blur',()=>{clearControls();if(playing&&!TEST)pause()});
 window.addEventListener('resize',()=>{clearControls();newView()});
-document.fonts.ready.then(()=>{if(sim)renderer.frame(sim,pointer,0)});
-newView();requestAnimationFrame(loop);
+document.fonts.ready.then(()=>{if(screen==='karta'&&resa)karta.rita(resa,kui,clock);else if(sim)renderer.frame(sim,pointer,0,styr)});
+// Bakåtgesten på en webbsida ska pausa, inte kasta ut spelaren.
+if(window.top===window&&/^https?:$/.test(location.protocol)){
+  try{history.pushState({ua:1},'');addEventListener('popstate',()=>{if(resa&&screen!=='home'){history.pushState({ua:1},'');if(screen==='play'||screen==='karta'||screen==='blad')pause()}})}catch{}
+}
+// För provkörning: window.UA ger tillgång till spelet, och med UA_TEST drivs klockan för hand.
+window.UA={
+  get resa(){return resa},get sim(){return sim},get screen(){return screen},get kui(){return kui},get kampanj(){return kampanj},
+  renderer,karta,start:startResa,finish,main,input,
+  step(n=1,dt=1/60,inp=null){
+    for(let i=0;i<n;i++){
+      if(screen==='play'&&playing&&sim){const d=inp||input();styr=(pointer||keys.size||inp)?d:null;sim.step(dt,d);if(sim.finished){moteSlut();break}}
+      else if(screen==='karta')stegaKarta(dt);
+    }
+    if(screen==='play'&&sim){renderer.frame(sim,pointer,0,styr);updateHUD()}
+    else if(screen==='karta'&&resa){karta.rita(resa,kui,clock);uppdateraPanel()}
+  }
+};
+main();requestAnimationFrame(loop);
 })();

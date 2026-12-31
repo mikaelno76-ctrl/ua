@@ -1,34 +1,18 @@
 'use strict';
-// All distances and actions are game units, tuned for a thumb-sized display.
+// Språngskiktet – Öster om Gotland.
+// Den här filen: havet i sidovy, fartygstyperna och reglerna för mötet med en konvoj.
+// Alla mått är spelenheter, avpassade för en skärm i tumstorlek.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t));
 const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const pi=Math.PI;
-const assistance={
-  visby:{name:'Visby',option:'Kalla på Visby',status:'Visby öppnar eld',detail:'Visby kan ta patrullbåten med sin automatkanon.'},
-  heli:{name:'Helikopter',option:'Kalla på helikopter',status:'Helikopter på väg',detail:'Helikoptern kan slå ut den snabba båten.'},
-  jet:{name:'JAS',option:'Kalla på JAS',status:'JAS på väg',detail:'JAS kan nå fartyget med en sjömålsrobot.'}
-};
-// Entry order is the reconnaissance route. The middle patrols are interspersed with civilian and allied traffic.
-const chart=[
-  [157,0,'Störfartyg',null,88,108],
-  [331,2,'Civil färja','safe'],
-  [487,3,'Patrullbåt','visby',97,106],
-  [738,3,'Snabbåt','heli',89,115],
-  [887,1,'Egen korvett','safe'],
-  [1015,0,'Störfartyg',null,99,74],
-  [1260,1,'Robotkorvett','jet',108,116],
-  [1410,2,'Civil färja','safe'],
-  [1550,3,'Patrullbåt','visby',90,108],
-  [1820,1,'Robotkorvett','jet',94,135],
-  [1960,3,'Egen bevakningsbåt','safe'],
-  [2090,0,'Ledningsfartyg',null,99,105]
-];
-const TOTAL=chart.filter(c=>c[3]!=='safe').length;
+
+// ---------- Havet ----------
+// Två skikt: språngskiktet (0) och djupskiktet (1).
 const layer=(x,n=0)=>n===0 ? 85+6*Math.sin(x/107)+2.5*Math.cos(x/44) : 146+8*Math.sin(x/86+1)+3*Math.sin(x/32);
 const pressureLimit=170;
-// Outcrops leave a fissure that extends out of sight in every 272 m channel.
+// Berggrunden upprepas var 272:a meter med en spricka som fortsätter utom synhåll.
 const rockPoints=[[-136,131],[-108,145],[-87,171],[-67,180],[-48,228],[-36,246],[-27,850],[27,850],[36,238],[55,204],[69,162],[94,158],[117,128],[136,131]];
 function floorAt(x){
   const k=Math.round(x/272),u=x-k*272;
@@ -41,14 +25,33 @@ function floorAt(x){
 function clearance(x){
   return Math.min(floorAt(x-24)-3,floorAt(x-16)-7,floorAt(x-8)-8,floorAt(x)-9,floorAt(x+8)-8,floorAt(x+16)-7,floorAt(x+24)-3);
 }
-function sonar(ship,t){
-  const d=ship.rank, phase=t*(.48+.034*d)+ship.seed;
+
+// ---------- Fartygen ----------
+// vapen: 0 obeväpnad, 1 lätt, 2 tung, 3 tung med luftvärn och egen helikopter.
+// sonar: -1 ingen, 0 stoppas av språngskiktet, 1 stoppas av djupskiktet, 2 stoppas bara av berg.
+const TYP={
+  transport:{namn:'Trupptransport',best:'Trupptransporten',skin:2,ton:'fiende',bredd:80,vapen:0,sonar:-1,bordas:1,fangar:60},
+  lbat:{namn:'Landstigningsbåt',best:'Landstigningsbåten',skin:'lbat',bredd:46,vapen:0,sonar:-1,bordas:1,liten:1,fangar:20},
+  patrull:{namn:'Patrullbåt',best:'Patrullbåten',skin:3,ton:'fiende',bredd:60,vapen:1,sonar:0,liten:1},
+  snabb:{namn:'Robotbåt',best:'Robotbåten',skin:3,ton:'mork',bredd:54,vapen:1,sonar:0,snabb:1},
+  stor:{namn:'Störfartyg',best:'Störfartyget',skin:0,ton:'stor',bredd:84,vapen:0,sonar:-1,stor:1,baraTorped:1},
+  korvett:{namn:'Robotkorvett',best:'Robotkorvetten',skin:1,ton:'fiende',bredd:82,vapen:2,sonar:1},
+  fregatt:{namn:'Fregatt',best:'Fregatten',skin:0,bredd:96,vapen:3,sonar:2,lv:1},
+  ledning:{namn:'Ledningsfartyg',best:'Ledningsfartyget',skin:0,ton:'mork',bredd:108,vapen:1,sonar:1,lv:1,baraTorped:1},
+  farja:{namn:'Civil färja',best:'Färjan',skin:2,bredd:78,saker:'civil'},
+  fiske:{namn:'Fiskebåt',best:'Fiskebåten',skin:'fiske',bredd:42,saker:'civil'},
+  egen:{namn:'Egen korvett',best:'Korvetten',skin:1,bredd:82,saker:'egen'},
+  bevak:{namn:'Egen bevakningsbåt',best:'Bevakningsbåten',skin:3,bredd:58,saker:'egen'}
+};
+for(const [id,T] of Object.entries(TYP)){T.id=id;T.fiende=!T.saker}
+
+function sonar(ship,t,larm=0){
+  const range=Math.min(2,ship.T.sonar+larm),phase=t*(.48+.03*ship.nr)+ship.seed;
   const center=Math.sin(phase)*.72-.11;
-  const range=d===0?0:d%3===0?2:1;
-  return {x:ship.x,center,half:.37+Math.min(d*.021,.14),range,deep:range===2,phase};
+  return {x:ship.x,center,half:.38+range*.05,range,deep:range===2,phase};
 }
-// A ray stops at the rock face or at the first density boundary it cannot penetrate.
-// The same ray function determines hiding, the drawn fan and hit detection.
+// En stråle stannar vid berget eller vid det första skikt den inte tar sig igenom.
+// Samma funktion avgör gömstället, den ritade konen och om ubåten syns.
 function ray(beam,angle){
   const slope=Math.tan(angle);
   const max=beam.range===0?105:beam.range===1?184:223;
@@ -67,70 +70,130 @@ function detected(beam,p){
   const a=Math.atan2(p.x-beam.x,p.y);
   return Math.abs(a-beam.center)<beam.half&&p.y<ray(beam,a);
 }
-class Patrol{
-  constructor(emit=()=>{},mode=0){
-    this.emit=emit;this.mode=mode;this.elapsed=0;this.time=0;this.real=0;
-    this.p={x:0,y:73,vx:0,vy:0,dir:1,pitch:0};
-    this.ships=chart.map(([base,skin,name,aid,offset,depth],i)=>({
-      base,x:base,y:0,skin,name,aid,offset,depth,enemy:aid!=='safe',
-      scan:0,known:false,rank:0,down:false,seed:i*1.28+.5+mode*.6
-    }));
-    this.enemies=this.ships.filter(s=>s.enemy);this.enemies.forEach((s,i)=>s.rank=i);
-    this.kills=0;this.hp=3;this.ammo=6;this.support=0;this.spotted=0;
-    this.stress=0;this.nextCreak=0;this.exposure=0;this.warning=0;
-    this.grace=0;this.charge=null;this.hitFlash=0;this.banner='';this.bannerTime=0;
-    this.slow=1;this.focus=0;this.slowSpent=false;this.entered=false;
-    this.film=null;this.finished=null;this.moved=false;this.mark=null;
+
+// ---------- Ubåten ----------
+// Ubåten är tung. Den tar fart långsamt, glider länge och måste svänga runt innan den går åt andra hållet.
+const SUB={vx:40,vy:24,vand:2.3,back:.38,topp:21,periskop:32};
+function subSteg(p,ux,uy,dt,las=false){
+  const move=Math.hypot(ux,uy)>.01;
+  // Vänd bara när tummen tydligt ligger bakom ubåten. Små rättelser görs med back.
+  if(!las&&Math.abs(ux)>.3&&Math.sign(ux)!==p.vill)p.vill=Math.sign(ux);
+  const steg=dt*2/SUB.vand;
+  p.face=clamp(p.face+clamp(p.vill-p.face,-steg,steg),-1,1);
+  if(Math.abs(p.face)>.02)p.dir=Math.sign(p.face);
+  const med=Math.sign(ux)===Math.sign(p.face);
+  const tvx=ux*SUB.vx*(ux===0?0:med?Math.abs(p.face):SUB.back);
+  const tvy=uy*SUB.vy;
+  p.vx=mix(p.vx,tvx,1-Math.exp(-dt*(move?.75:.5)));
+  p.vy=mix(p.vy,tvy,1-Math.exp(-dt*(move?.95:.7)));
+  if(!move){if(Math.abs(p.vx)<.15)p.vx=0;if(Math.abs(p.vy)<.15)p.vy=0}
+  p.pitch=mix(p.pitch,p.vy/SUB.vy*.2,1-Math.exp(-dt*2.6));
+  const nx=clamp(p.x+p.vx*dt,p.min,p.max);
+  if(clearance(nx)>p.y-.02)p.x=nx;else p.vx=0;
+  const limit=clearance(p.x);
+  p.y=clamp(p.y+p.vy*dt,SUB.topp,limit);
+  if((p.y>=limit&&p.vy>0)||(p.y<=SUB.topp&&p.vy<0))p.vy=0;
+}
+
+// ---------- Mötet ----------
+// Ett möte är ett snitt genom havet mellan ubåten och en grupp fartyg. Gruppen går långsamt åt vänster, mot Gotland.
+class Mote{
+  constructor(resa,grupp,emit=()=>{}){
+    this.resa=resa;this.grupp=grupp;this.emit=emit;
+    this.time=0;this.real=0;
+    const ox=grupp.ox;this.ox=ox;
+    this.p={x:ox,y:60,vx:0,vy:0,face:1,vill:1,dir:1,pitch:0,min:ox-430,max:ox+1900};
+    this.ships=grupp.fartyg;
+    const kvar=this.ships.filter(s=>!s.nere);
+    const forst=kvar.length?Math.min(...kvar.map(s=>s.rel)):0;
+    // Fartyg som avfördes i ett tidigare möte finns inte kvar i det här snittet.
+    this.ships.forEach((s,i)=>{s.x0=ox+430+s.rel-forst;s.x=s.x0;s.y=0;s.nr=i;s.gammal=!!s.nere});
+    this.fart=grupp.fart;
+    // Ligger en bemannad ö i närheten syns den i snittet, och hemvärnet där kan se och skjuta.
+    this.o=resa.oNara(grupp,SIKT+70);this.oX=ox+600;this.oNamn=this.o?this.o.namn:null;
+    this.sel=null;this.side=-1;this.mark=null;
+    this.stress=0;this.nextCreak=0;this.exposure=0;this.grace=2.5;this.charge=null;this.hitFlash=0;
+    this.banner='';this.bannerTime=0;this.slow=1;this.focus=0;this.slowSpent=false;this.entered=false;
+    this.film=null;this.ko=[];this.finished=null;this.moved=false;this.slut=null;this.periskop=false;
     this.refresh();
-    this.checkpoint=this.save();
   }
-  get target(){return this.enemies[this.kills]}
-  get ready(){return this.mark&&delta(this.mark,this.p)<=22&&this.ammo>0&&!this.film&&!this.finished}
-  get supportInRange(){
-    const s=this.target;
-    return s?.known&&s.aid&&Math.abs(s.x-this.p.x)<218&&!this.film&&!this.finished;
-  }
-  get canAssist(){return this.supportInRange&&this.stealth===0}
+  get hp(){return this.resa.hp}
+  set hp(v){this.resa.hp=v}
+  get ammo(){return this.resa.torpeder}
+  set ammo(v){this.resa.torpeder=v}
+  get fiender(){return this.ships.filter(s=>s.T.fiende&&!s.nere)}
+  get target(){return this.sel&&!this.sel.nere?this.sel:null}
   get danger(){return this.p.y>pressureLimit}
-  get sector(){return this.kills<2?1:this.kills<5?2:3}
+  // 0 ovanför språngskiktet, 1 mellan skikten, 2 under djupskiktet
   get stealth(){return this.p.y>layer(this.p.x,1)?2:this.p.y>layer(this.p.x)?1:0}
-  save(){
-    const {kills,hp,ammo,support,spotted,elapsed,time}=this;
-    return {kills,hp,ammo,support,spotted,elapsed,time,p:{...this.p,vx:0,vy:0,pitch:0},scans:this.ships.map(s=>s.scan)};
+  get stord(){return this.ships.some(s=>s.T.stor&&!s.nere)}
+  get radio(){return this.stealth===0&&!this.stord}
+  get iRing(){return !!this.mark&&delta(this.mark,this.p)<=22}
+  // Träffchansen är säker i skjutläget och sjunker med avståndet dit.
+  get chans(){
+    const s=this.target;
+    if(!s||!this.mark||Math.abs(s.x-this.p.x)>330)return 0;
+    const d=delta(this.mark,this.p);
+    let c=d<=22?1:clamp(.92-(d-22)/210,.15,.92);
+    if(s.T.snabb)c*=d<=22?.85:.6;
+    return c;
   }
-  resumeFrom(save){
-    for(const n of ['kills','hp','ammo','support','spotted','elapsed','time'])this[n]=save[n];
-    this.p={...save.p};this.hp=Math.max(2,save.hp);this.checkpoint=save;
-    this.ships.forEach((s,i)=>{s.scan=save.scans[i];s.known=s.scan>=1;s.down=s.enemy&&s.rank<this.kills});
-    this.refresh();this.moved=this.kills>0;
+  get ready(){return this.chans>0&&this.ammo>0&&!this.film&&!this.finished}
+  notify(s,t=2.6){this.banner=s;this.bannerTime=t}
+  valj(s){if(s&&!s.nere&&!(s.known&&!s.T.fiende)){this.sel=s;this.entered=false;this.slowSpent=false;this.focus=0;this.refresh()}}
+  // Närmaste fartyg som inte redan är avfört och inte är känt som ofarligt.
+  autoval(){
+    let best=null,d=1e9;
+    for(const s of this.ships){
+      if(s.nere||(s.known&&!s.T.fiende))continue;
+      const dd=Math.abs(s.x-this.p.x)+(s.x<this.p.x-40?120:0);
+      if(dd<d){d=dd;best=s}
+    }
+    this.sel=best;
   }
-  notify(s,t=2.4){this.banner=s;this.bannerTime=t}
   refresh(){
     for(const s of this.ships){
-      if(s.down)continue;
-      s.x=s.base+Math.sin(this.time*.115+s.seed)*(s.skin===3?15:7);
-      s.beam=s.enemy&&s.known?sonar(s,this.time):null;
+      if(s.nere){s.beam=null;continue}
+      s.x=s.x0-this.fart*this.time+Math.sin(this.time*.115+s.seed)*(s.T.liten||s.T.snabb?9:4);
+      s.beam=s.T.fiende&&s.T.sonar>=0?sonar(s,this.time,this.resa.larm):null;
     }
+    if(!this.target)this.autoval();
     const s=this.target;
-    this.mark=s?.known?{x:s.x-s.offset,y:Math.min(s.depth,clearance(s.x-s.offset)-14)}:null;
+    if(!s){this.mark=null;return}
+    if(this.p.x>s.x+34)this.side=1;else if(this.p.x<s.x-34)this.side=-1;
+    const mx=s.x+this.side*s.avst;
+    this.mark={x:mx,y:Math.min(s.djup,clearance(mx)-14)};
   }
+  // ---- Order ----
+  // kind: 'torpedo' eller ett understöd ('hv','kj','visby','heli','jas')
   act(kind){
-    if(this.film||this.finished||!this.target)return false;
-    const s=this.target;
+    if(this.film||this.finished)return false;
+    const s=this.target;if(!s)return false;
+    let f;
     if(kind==='torpedo'){
       if(!this.ready)return false;
-      this.ammo--;this.p.dir=1;
+      const traff=Math.random()<this.chans;
+      this.ammo--;this.resa.skott++;
+      const dir=s.x>=this.p.x?1:-1;this.p.face=this.p.vill=this.p.dir=dir;
+      f={kind,ok:traff,life:3.05,dir};
     }else{
-      if(!this.canAssist)return false;
-      kind=s.aid;this.support++;
+      const k=kanStod(kind,this);
+      if(!k.ok)return false;
+      const u=utfall(kind,s,this.grupp,this.resa);
+      this.resa.anvand(kind,this.o);
+      f={kind,ok:u.ok,u,life:{hv:2.9,kj:3.6,visby:2.75,jas:2.35,heli:2.8}[kind],dir:1};
     }
-    const life={torpedo:3.05,visby:2.55,jet:2.35,heli:2.8}[kind];
-    this.film={kind,t:0,life,ship:s,x:this.p.x,y:this.p.y,impact:false};
-    this.p.vx=this.p.vy=0;this.emit(kind);return true;
+    Object.assign(f,{t:0,ship:s,x:this.p.x,y:this.p.y,impact:false});
+    this.film=f;this.p.vx=this.p.vy=0;this.emit(kind,f.ok);return true;
   }
   lose(reason){
     this.film={kind:reason,t:0,life:1.9,x:this.p.x,y:this.p.y};
     this.emit(reason);
+  }
+  avfor(s,hur){
+    s.nere=hur;s.beam=null;s.known=true;s.scan=1;s.nerX=s.x;
+    this.resa.bokfor(s,hur);
+    if(this.sel===s)this.sel=null;
   }
   cinematic(dt){
     const f=this.film;f.t+=dt;
@@ -139,69 +202,90 @@ class Patrol{
       return;
     }
     if(f.kind==='visby'&&Math.floor(f.t/.18)!==Math.floor((f.t-dt)/.18)&&f.t>=1.15&&f.t<f.life)this.emit('burst');
+    if(f.kind==='hv'&&Math.floor(f.t/.13)!==Math.floor((f.t-dt)/.13)&&f.t>=.5&&f.t<1.6)this.emit('ksp');
     if(f.t>=f.life&&!f.impact){
-      f.impact=true;this.emit('impact');
+      f.impact=true;
+      this.emit(f.kind==='torpedo'&&!f.ok?'bom':f.kind==='kj'&&f.ok?'bordad':f.ok||f.kind==='hamnd'?'impact':'forlust');
     }
-    if(f.t<f.life+2.25)return;
-    const s=f.ship;
-    s.down=true;this.kills++;this.film=null;
-    this.charge=null;this.exposure=0;this.slow=1;this.focus=0;this.slowSpent=false;
-    this.grace=1.8;this.entered=false;this.refresh();
-    if(this.kills===TOTAL){
-      this.finished='win';this.emit('win');return;
-    }
-    if(this.kills===2||this.kills===5){
-      if(this.ammo>=this.enemies.slice(this.kills).filter(t=>!t.aid).length)this.checkpoint=this.save();
-    }
-    this.notify((this.kills===2?'Sektor 2  ·  ':this.kills===5?'Sektor 3  ·  ':'')+(f.kind==='torpedo'?'Träff!  Nästa kontakt åt höger.':'Målet utslaget. En torped sparad.'),2.3);
-    if(!this.ammo&&!this.target.aid)this.finished='empty';
+    if(f.t<f.life+(f.kind==='torpedo'&&!f.ok?1.25:2.25))return;
+    this.film=null;this.avsluta(f);
+    if(!this.finished&&!this.film&&this.ko.length){this.film=this.ko.shift();this.emit(this.film.kind,this.film.ok)}
   }
+  // När filmen är slut bokförs följderna.
+  avsluta(f){
+    const s=f.ship,R=this.resa;
+    this.charge=null;this.exposure=0;this.slow=1;this.focus=0;this.slowSpent=false;this.entered=false;this.grace=1.8;
+    if(f.kind==='torpedo'){
+      if(!f.ok){this.notify('Bom. Torpeden gick förbi.',2.6);this.exposure=.35;this.refresh();return}
+      this.avfor(s,'sänkt');
+      if(!s.T.fiende){this.finished=s.T.saker;this.emit('felbat');return}
+      this.notify('Träff! '+s.T.namn+' sänkt.',2.3);
+    }else if(f.kind==='hamnd'){
+      R.forlora('hv',f.o);this.o=null;
+      this.notify('Hemvärnet på '+f.o.namn+' svarar inte längre.',3.4);
+    }else{
+      const u=f.u;
+      if(u.ok){
+        this.avfor(s,u.effekt);
+        if(u.effekt==='bordad')this.notify(s.T.namn+' bordad. '+s.T.fangar+' fångar.',2.8);
+        else if(u.effekt==='stoppad')this.notify(s.T.namn+' ligger stilla med skadad brygga.',2.8);
+        else this.notify(s.T.namn+' utslagen. En torped sparad.',2.6);
+      }else{
+        R.forlora(f.kind,u);
+        this.notify(u.text,3.6);
+      }
+      if(u.larm){R.larm=Math.min(2,R.larm+1);this.notify((u.ok?s.T.namn+' utslagen. ':'')+'Hela havet vet nu att vi är här.',3.4)}
+      if(u.norrland)R.norrland.push(u.norrland);
+      // Hemvärnet har röjt sig. Finns det tunga fartyg kvar kommer svaret.
+      if(f.kind==='hv'&&u.av&&this.o)this.ko.push({kind:'hamnd',ok:true,o:this.o,ship:u.av,t:0,life:2.6,x:this.p.x,y:this.p.y,impact:false,dir:1});
+    }
+    this.refresh();
+    if(!this.fiender.length&&!this.ko.length)this.slut={kind:'rensat',t:1.6};
+  }
+  // ---- Ett tidssteg ----
   step(dt,input){
     if(this.finished)return;
-    this.real+=dt;this.elapsed+=dt;
+    this.real+=dt;
     if(this.film){this.cinematic(dt);return}
-    const p=this.p,s=this.target;
+    const p=this.p,R=this.resa;
     const dist=this.mark?delta(p,this.mark):Infinity;
     const reach=clamp(input.radius||36,31,44);
-    if(dist<reach&&!this.slowSpent){
+    if(dist<reach&&!this.slowSpent&&this.ammo>0){
       if(!this.entered){this.entered=true;this.emit('focus')}
       this.focus+=dt;
       if(this.focus>6.25)this.slowSpent=true;
     }
-    if(dist>reach+10){this.entered=false;this.slowSpent=false;this.focus=0}
+    if(dist>reach+12){this.entered=false;this.slowSpent=false;this.focus=0}
     const targetScale=this.entered&&!this.slowSpent?.24:1;
     this.slow=mix(this.slow,targetScale,1-Math.exp(-dt*11));
     const timeStep=dt*this.slow;
-    this.time+=timeStep;this.bannerTime-=dt;this.grace-=timeStep;this.hitFlash-=dt;
+    this.time+=timeStep;R.tid+=timeStep;this.bannerTime-=dt;this.grace-=timeStep;this.hitFlash-=dt;
+    if(this.slut){this.slut.t-=dt;if(this.slut.t<=0){this.finished=this.slut.kind;return}}
     this.refresh();
-    // A held point supplies thrust. Steering near the ring also applies a soft brake.
-    let ux=input.x||0,uy=input.y||0;
-    const lock=input.ring&&this.mark;
-    if(lock){
-      const vx=this.mark.x-p.x,vy=this.mark.y-p.y;
-      // Give the hull clearance when a pressed marker lies beyond a rock.
-      let safeY=this.mark.y;
-      for(let d=0;d<=Math.min(58,Math.abs(vx));d+=2){
-        safeY=Math.min(safeY,clearance(p.x+Math.sign(vx)*d)-4+Math.max(0,d-24)*.15);
-      }
-      const lift=Math.min(vy,safeY-p.y);
-      const n=Math.max(Math.hypot(vx,lift),22);
-      ux=vx/n;uy=lift/n;
+    // Finns inga fiender här, och allt är identifierat, är mötet över.
+    if(!this.slut&&!this.fiender.length&&!this.ships.some(s=>!s.nere&&!s.known))this.slut={kind:this.grupp.fiende?'rensat':'tomt',t:2.2};
+    // Gruppen har hunnit fram till hamnen.
+    if(R.tid>=this.grupp.eta&&this.fiender.length){
+      for(const s of this.fiender)this.avfor(s,'framme');
+      this.finished='framme';this.emit('framme');return;
     }
-    const move=Math.hypot(ux,uy)>.01;
-    if(move)this.moved=true;
-    const vx=ux*43,vy=uy*35;
-    const decay=1-Math.exp(-timeStep*(lock&&dist<40?3.5:move?1.32:1.57));
-    p.vx=mix(p.vx,vx,decay);p.vy=mix(p.vy,vy,decay);
-    if(!move){if(Math.abs(p.vx)<.18)p.vx=0;if(Math.abs(p.vy)<.18)p.vy=0}
-    if(Math.abs(p.vx)>6)p.dir=Math.sign(p.vx);
-    p.pitch=mix(p.pitch,p.vy/35*.21,1-Math.exp(-timeStep*3.1));
-    const nx=clamp(p.x+p.vx*timeStep,-112,2220);
-    if(clearance(nx)>p.y-.02)p.x=nx;else p.vx=0;
-    const limit=clearance(p.x);
-    p.y=clamp(p.y+p.vy*timeStep,21,limit);
-    if((p.y>=limit&&p.vy>0)||(p.y<=21&&p.vy<0))p.vy=0;
-    // At pressure the hull creaks, reddens, and may give way. A full stress bar always crushes it.
+    for(const g of R.grupper){
+      if(g!==this.grupp&&g.fiende&&!g.slut&&!g.varnad&&R.tid>=g.eta){g.varnad=true;this.notify('Radio: en annan grupp har nått '+g.hamn.namn+'.',3.2);this.emit('framme')}
+    }
+    let ux=input.x||0,uy=input.y||0;
+    const lock=!!(input.ring&&this.mark);
+    if(lock){
+      // Håller man på ringen styr ubåten själv dit och bromsar in. Skrovet lyfts över berg som ligger i vägen.
+      const m=this.mark,dx=m.x-p.x;
+      let safeY=m.y;
+      for(let d=0;d<=Math.min(60,Math.abs(dx));d+=2)safeY=Math.min(safeY,clearance(p.x+Math.sign(dx)*d)-4+Math.max(0,d-24)*.15);
+      const ex=dx-p.vx*1.6,ey=Math.min(m.y,safeY)-p.y-p.vy*1.05;
+      ux=clamp(ex/30,-1,1);uy=clamp(ey/20,-1,1);
+      if(Math.abs(dx)>60&&Math.sign(dx)!==p.vill)p.vill=Math.sign(dx);
+    }
+    if(Math.hypot(ux,uy)>.01)this.moved=true;
+    subSteg(p,ux,uy,timeStep,lock);
+    // Under 170 meter knakar skrovet, rodnar och kan ge vika. Full stressmätare krossar det alltid.
     if(this.danger){
       const excess=p.y-pressureLimit;
       this.stress+=timeStep*(.029+excess*.0021);
@@ -213,34 +297,46 @@ class Patrol{
         this.stress=1;this.lose('crush');return;
       }
     }else this.stress=Math.max(0,this.stress-timeStep*.23);
-    let sweep=false;
+    // Identifiering. Ju högre upp, desto bättre ser och hör man. Under språngskiktet är ubåten nästan blind.
+    this.periskop=p.y<SUB.periskop;
+    const skarpa=this.periskop?1.9:this.stealth===0?1:this.stealth===1?.2:.07;
+    const rackvidd=this.periskop?330:244;
+    let sweep=false,synlig=false;
     for(const a of this.ships){
-      if(a.down)continue;
-      const distance=Math.hypot(a.x-p.x,p.y*.54);
-      if(!a.known&&distance<240){
-        const maximum=clamp((244-distance)/69,0,1);
-        const speed=.55+clamp((173-distance)/170,0,1)*.92;
-        const old=a.scan;
-        a.scan=Math.max(a.scan,Math.min(maximum,a.scan+timeStep*speed));
-        if(old<.22&&a.scan>=.22)this.emit('ping');
-        if(a.scan>=1){
-          a.known=true;this.emit(a.enemy?'enemy':'friend');
-          if(!a.enemy&&this.bannerTime<=0)this.notify(a.name+'  ·  Fri passage',1.8);
+      if(a.nere)continue;
+      if(!a.known){
+        const distance=Math.hypot(a.x-p.x,p.y*.54);
+        let fart=0,maximum=0;
+        if(distance<rackvidd){
+          maximum=clamp((rackvidd+4-distance)/69,0,1);
+          fart=(.5+clamp((173-distance)/170,0,1)*.9)*skarpa;
+        }
+        // Hemvärnet på ön ser det som går förbi, oavsett var ubåten är. Det som går långt ut till havs ser de inte.
+        if(this.o&&!a.skymd&&Math.abs(a.x-this.oX)<270){maximum=1;fart=Math.max(fart,.3)}
+        if(fart>0){
+          const old=a.scan;
+          a.scan=Math.max(a.scan,Math.min(maximum,a.scan+timeStep*fart));
+          if(old<.22&&a.scan>=.22)this.emit('ping');
+          if(a.scan>=1){
+            a.known=true;this.emit(a.T.fiende?'enemy':'friend');
+            if(!a.T.fiende){this.notify(a.T.namn+'  ·  Fri passage',2);if(this.sel===a)this.sel=null}
+          }
         }
       }
       if(a.beam&&detected(a.beam,p))sweep=true;
+      if(this.periskop&&a.T.fiende&&a.T.vapen>0&&Math.abs(a.x-p.x)<190)synlig=true;
     }
-    if(this.grace>0||this.charge)sweep=false;
-    this.inBeam=sweep;
+    if(this.grace>0||this.charge)sweep=synlig=false;
+    this.inBeam=sweep;this.sedd=synlig&&!sweep;
     const prev=this.exposure;
-    this.exposure=clamp(this.exposure+timeStep*(sweep?.46+this.mode*.19:-.27),0,1);
-    if((prev===0&&sweep)||(this.exposure>.53&&prev<=.53))this.emit('detected');
+    this.exposure=clamp(this.exposure+timeStep*(sweep?.46+R.larm*.12:synlig?.3:-.27),0,1);
+    if((prev===0&&(sweep||synlig))||(this.exposure>.53&&prev<=.53))this.emit('detected');
     if(this.exposure>=1&&!this.charge){
-      this.charge={x:p.x,y:p.y,t:0};this.spotted++;this.emit('alarm');this.exposure=0;
+      this.charge={x:p.x,y:p.y,t:0};R.upptackt++;this.emit('alarm');this.exposure=0;
     }
     if(this.charge){
       const q=this.charge;q.t+=timeStep;
-      if(q.t>2.65){
+      if(q.t>Mote.BOMBTID){
         if(delta(q,p)<44){
           this.hp--;this.hitFlash=.75;this.emit('hit');this.notify('Träff i skrovet! Sök skydd under skiktet.',2.6);
           if(this.hp<=0){this.lose('sunk');return}
@@ -248,8 +344,24 @@ class Patrol{
         this.charge=null;this.grace=3.5;
       }
     }
-    if(this.ready&&!this.wasReady)this.emit('ready');
-    this.wasReady=this.ready;
+    if(this.iRing&&this.ammo>0&&!this.wasReady)this.emit('ready');
+    this.wasReady=this.iRing&&this.ammo>0;
+  }
+  // Vart ubåten hamnar om tummen ligger kvar. Ritas som en prickad linje.
+  bana(input,sek=3,n=14){
+    const q={...this.p},pts=[],lock=!!(input.ring&&this.mark);
+    for(let i=0;i<n;i++){
+      for(let k=0;k<4;k++){
+        let ux=input.x||0,uy=input.y||0;
+        if(lock){
+          const m=this.mark,ex=m.x-q.x-q.vx*1.6,ey=m.y-q.y-q.vy*1.05;
+          ux=clamp(ex/30,-1,1);uy=clamp(ey/20,-1,1);
+        }
+        subSteg(q,ux,uy,sek/n/4,lock);
+      }
+      pts.push({x:q.x,y:q.y});
+    }
+    return pts;
   }
 }
-if(typeof module!=='undefined')module.exports={Patrol,layer,clearance,ray,detected,sonar,chart,delta,TOTAL};
+Mote.BOMBTID=3.4;

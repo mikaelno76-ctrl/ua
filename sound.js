@@ -84,7 +84,19 @@ const sound=(()=>{
         play('boom',kind==='distant'?.31:.98,kind==='hit'?1.26:1);
         hiss(1450,125,kind==='distant'?.12:.56,1.7);
         tone(127,30,.24,1.7);break;
-      case 'jet':hiss(250,2200,.7,2.2);hiss(950,240,.51,1.13,1.04);break;
+      case 'jas':hiss(250,2200,.7,2.2);hiss(950,240,.51,1.13,1.04);break;
+      // Det nya: radio, hemvärnets kulspruta, stridsbåten och förlusterna.
+      case 'klick':tone(1500,1250,.045,.06);break;
+      case 'rapport':hiss(2600,2300,.13,.1);tone(880,880,.05,.11,.1);tone(1175,1175,.05,.13,.24);hiss(2600,2300,.09,.08,.42);break;
+      case 'hv':hiss(2600,2300,.12,.1);tone(880,880,.05,.1,.1);break;
+      case 'ksp':hiss(1900,280,.3,.09);tone(190,90,.08,.08);break;
+      case 'kj':hiss(160,520,.55,2.7);tone(62,118,.13,2.5,0,'sawtooth');hiss(900,2400,.2,2.4,.3);break;
+      case 'bordad':tone(660,880,.09,.24);tone(880,1320,.09,.42,.2);break;
+      case 'forlust':play('boom',.85,.82);tone(180,38,.26,1.7);hiss(900,110,.5,1.7);tone(330,165,.1,1.5,.5,'triangle');break;
+      case 'hamnd':hiss(250,2000,.4,2);for(let i=0;i<4;i++)hiss(1500,120,.3,.5,1.5+i*.28);break;
+      case 'bom':tone(420,170,.08,.55);break;
+      case 'framme':tone(300,205,.11,.6,0,'triangle');tone(240,150,.11,.85,.45,'triangle');break;
+      case 'felbat':tone(220,104,.15,1.5,0,'triangle');break;
       case 'heli':for(let i=0;i<21;i++)hiss(140,67,.4,.18,.114*i);hiss(1230,170,.43,1,1.64);break;
       case 'visby':hiss(425,130,.4,1.9);break;
       case 'burst':hiss(2260,80,.51,.5);tone(154,64,.1,.29);break;
