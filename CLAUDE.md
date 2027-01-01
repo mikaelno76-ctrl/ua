@@ -17,6 +17,7 @@ Det här gäller Claude, ChatGPT, Gemini och människor.
 | `karta.js` | Kartan |
 | `sound.js` | Ljudet |
 | `game.js` | Skärmarna, knapparna och tummen |
+| `ovning.js` | Övningen: sex små steg första gången man startar, utan klocka och utan fara. En tumme i vattnet visar vad man ska göra |
 | `tratt.js` | Anonym statistik till adminappen: hur långt ett besök kommer. Stegen måste finnas i Supabase (`spel_private.trattsteg`) |
 | `sprak.js` | Språkmotorn: väljer språk, flaggorna på startskärmen och `Txt('svensk text {0}', värde)` |
 | `sprak_texter.js` | All text på svenska, engelska, franska, spanska och italienska, en rad per text |
@@ -31,6 +32,7 @@ node test/regler.js
 node test/sprak.js
 cd test
 python3 fingrar.py 390 844 && python3 fingrar.py 375 553 && python3 fingrar.py 667 331
+python3 ovning.py 360 640 && python3 ovning.py 667 331
 python3 mobilkoll.py 360 640 && python3 mobilkoll.py 667 331
 SPRAK=fr-FR python3 mobilkoll.py 360 640   # franskan är längst; ta den när text ändrats
 ```
@@ -43,6 +45,7 @@ Alla ska sluta med att allt gick bra, och `mobilkoll.py` med 0 fynd. De körs oc
 - **Hjälp kostar.** Vad som händer avgörs av alla fartyg i gruppen, också dem ingen har sett (`utfall` i `resor.js`). Sekonden ser bara det som är identifierat (`bedom`).
 - **Förluster följer med** till nästa resa.
 - **Ett försvarsslag i taget.** Varje resa lägger till ett nytt.
+- **Övningen ska gå att klara genom att bara följa tummen.** Det är vad `ovning.py` prövar. Lägg inte till ett steg utan att ta bort ett. Den kommer av sig själv första gången (`ua.ovat`) och går alltid att hoppa över.
 - **Kort resa.** En resa ska ta ungefär tre minuter, och spelaren ska styra inom tio sekunder från start.
 - Tiden står stilla när kartan eller understödet är uppe.
 

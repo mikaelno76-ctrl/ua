@@ -386,7 +386,7 @@ function makeRenderer(canvas){
     line(c,-b*.52,0,b*.52,0,'#dff9ff99',1.4);
     c.restore();
     // På låga skärmar får flaggan räcka. Där finns ingen plats för en skylt mellan fartygen och knapparna.
-    if(!f&&cam.h>=420)tag(c,(lever?Txt('Hemvärnet · '):Txt('Tyst · '))+g.oNamn,x,Math.max(70,y-b*.2-30),lever?'#ffe19b':'#ffb197',15,'#0a2233cf');
+    if(!f&&cam.h>=420)tag(c,(lever?Txt('Hemvärnet · '):Txt('Tyst · '))+g.oNamn,x,Math.max(g.resa.ovning?114:70,y-b*.2-30),lever?'#ffe19b':'#ffb197',15,'#0a2233cf');
   }
   function drawShips(c,g){
     const {w,sx,X,y0,left,right}=cam;const t=g.time,f=g.film;
@@ -785,7 +785,7 @@ function makeRenderer(canvas){
       c.strokeStyle='#d6faffaa';c.lineWidth=1.3;c.beginPath();c.arc(X(e.x),Y(e.y),7,0,TAU);c.stroke();
       c.restore();
     }
-    if(!a){c.restore();return}
+    if(!a||!g.mark){c.restore();return}
     const m=g.mark;
     const mx=X(m.x),my=Y(m.y);
     const near=g.iRing;

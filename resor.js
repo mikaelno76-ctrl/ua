@@ -42,7 +42,10 @@ const NORRLAND=[Txt('radarstationen utanför Luleå'),Txt('järnvägsbron över 
 const VILA={visby:40,heli:50,jas:35};
 
 // En stjärna efter namnet betyder att fartyget går långt bakom de andra. Hemvärnet ser det bara som "något grått".
-const RESOR=[null,
+const RESOR=[
+  // Övningen. Två fartyg som inte rör sig, en bemannad ö och en grupp till på kartan. Stegen står i ovning.js.
+  {nr:0,namn:Txt('Övning'),stod:['hv'],text:'',forslag:['ytte'],
+    grupper:[{vag:'M',eta:300,fartyg:['patrull','transport']},{vag:'S',eta:400,fartyg:['transport','lbat']}]},
   {nr:1,namn:Txt('Hemvärnet'),ny:'hv',stod:['hv'],
     text:Txt('Två grupper är på väg mot Gotland. Sex torpeder räcker inte till allt. Hemvärnet ser från sina öar och kan skjuta på småbåtar.'),
     forslag:['ytte','oste','enho'],
@@ -112,7 +115,7 @@ class Resa{
     this.styrkor={...NYA_STYRKOR(),...styrkor};this.start={...this.styrkor};
     this.tid=0;this.larm=0;this.hp=3;this.torpeder=6;this.skott=0;this.upptackt=0;
     this.norrland=[];this.forluster=[];this.kjUte=0;this.klar={visby:0,heli:0,jas:0};
-    this.hv=[];this.hvLever={};
+    this.hv=[];this.hvLever={};this.ovning=nr===0;
     this.sub={x:384,y:404};this.mal=null;this.fas='val';this.mote=null;this.slut=null;this.rop=[];
     this.grupper=def.grupper.map((g,i)=>{
       const vag=VAGAR[g.vag];let rel=0;

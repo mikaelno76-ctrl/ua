@@ -33,6 +33,8 @@ def mat(namn, viktig=None):
     print('mätt', namn)
 
 mat('start', '#start')
+J("UA.ova()"); pg.wait_for_timeout(500); J("UA.step(2)"); mat('övningen')
+F.tryck('#pause', 560); mat('paus i övningen', '#panelContent .acts .primary'); F.tryck('#panelContent [data-do=menu]', 560)
 F.tryck('#guide', 560); mat('hjälp', '#panelContent .acts .primary'); F.tryck('#dismiss', 560)
 J("UA.start(5)"); pg.wait_for_timeout(600); mat('val av öar', '#kga')
 J("(()=>{const R=UA.resa;R.fas='karta';R.tid=R.grupper[1].eta*.45;R.flytta();const g=R.grupper[1];R.sub.x=g.pos.x;R.sub.y=g.pos.y;UA.kui.gar=true})()")

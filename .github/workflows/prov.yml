@@ -24,6 +24,8 @@ jobs:
         run: |
           cd test
           for s in "390 844" "375 553" "667 331"; do echo "== $s"; python3 fingrar.py $s; done
+          for s in "360 640" "667 331"; do echo "== övningen $s"; python3 ovning.py $s; done
+          for l in en-GB fr-FR es-ES it-IT; do SPRAK=$l python3 ovning.py 360 640; done
       - name: Knappar och text
         run: |
           cd test

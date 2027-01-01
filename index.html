@@ -63,7 +63,10 @@
   <div id="startActions">
     <div id="resor" role="group" aria-label="Välj resa"></div>
     <button class="primary" id="start"><svg><use href="#play"/></svg><span id="startText">Starta uppdrag</span></button>
-    <button id="guide" class="quiet"><svg><use href="#info"/></svg>Så spelar du</button>
+    <div id="larrad">
+      <button id="ova" class="quiet"><svg><use href="#touch"/></svg>Öva först</button>
+      <button id="guide" class="quiet"><svg><use href="#info"/></svg>Så spelar du</button>
+    </div>
   </div>
 </section>
 <section id="karta" hidden>
@@ -84,6 +87,7 @@
     <div class="meter" id="ammoRead" aria-label="Torpeder"><div id="mag"></div><b id="ammo">6</b></div>
     <div class="meter" aria-label="Skrov"><svg><use href="#shield"/></svg><div id="hull"><i></i><i></i><i></i></div></div>
   </div>
+  <div id="ovrad" hidden><span id="ovprickar" aria-hidden="true"></span><button id="ovhoppa">Hoppa över övningen</button></div>
   <div id="progress"><svg><use href="#clock"/></svg><span id="goals"></span></div>
   <div id="footer">
     <div id="alert" hidden><span></span><i></i></div>
@@ -95,6 +99,7 @@
     </div>
   </div>
 </section>
+<div id="tumme" aria-hidden="true" hidden><i></i><svg viewBox="0 0 48 60"><path d="M17 56C9 47 5 41 4 35c-1-4 4-6 7-2l5 6V10c0-6 9-6 9 0v15c2-3 8-2 8 2 3-2 8 0 8 4 3-1 6 1 6 5v6c0 6-2 10-5 14Z"/></svg></div>
 <div id="tools">
   <button id="audio" aria-label="Slå på ljudet" title="Slå på ljudet"><svg><use href="#muted"/></svg></button>
   <button id="expand" aria-label="Helskärm" title="Helskärm"><svg><use href="#full"/></svg></button>
@@ -131,6 +136,7 @@ document.documentElement.style.setProperty('--ny',{sv:"'NY'",en:"'NEW'",fr:"'NEU
 <script src="sound.js"></script>
 <script src="graphics.js"></script>
 <script src="karta.js"></script>
+<script src="ovning.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
