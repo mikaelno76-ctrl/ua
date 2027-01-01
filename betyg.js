@@ -31,11 +31,11 @@
             if (o.nyckel && minns(o.nyckel)) return null;
             if (!document.getElementById('bt-stil')) { var st = el('style', '', CSS); st.id = 'bt-stil'; document.head.appendChild(st); }
             var valt = 0, ruta = el('div', 'bt'), rad = el('div', 'bt-stjarnor'), mer = el('div', 'bt-mer');
-            var text = el('textarea', ''), skicka = el('button', 'bt-skicka', 'Skicka betyget'), not = el('p', 'bt-not', 'Anonymt. Bara stjärnor, kommentar och datum sparas.');
-            rad.setAttribute('role', 'group'); rad.setAttribute('aria-label', 'Ditt betyg');
+            var text = el('textarea', ''), skicka = el('button', 'bt-skicka', Txt('Skicka betyget')), not = el('p', 'bt-not', Txt('Anonymt. Bara stjärnor, kommentar och datum sparas.'));
+            rad.setAttribute('role', 'group'); rad.setAttribute('aria-label', Txt('Ditt betyg'));
             [1, 2, 3, 4, 5].forEach(function (n) {
                 var b = el('button', 'bt-stjarna'); b.type = 'button'; b.innerHTML = STJARNA;
-                b.setAttribute('aria-label', n + (n === 1 ? ' stjärna' : ' stjärnor')); b.setAttribute('aria-pressed', 'false');
+                b.setAttribute('aria-label', n === 1 ? Txt('1 stjärna') : Txt('{0} stjärnor', n)); b.setAttribute('aria-pressed', 'false');
                 b.addEventListener('click', function () {
                     valt = n;
                     Array.prototype.forEach.call(rad.children, function (x, i) { x.classList.toggle('pa', i < n); x.setAttribute('aria-pressed', i + 1 === n ? 'true' : 'false'); });
@@ -43,21 +43,21 @@
                 });
                 rad.appendChild(b);
             });
-            text.maxLength = MAX; text.placeholder = 'Säg något till Mikael om du vill. Skriv inga namn eller telefonnummer.'; text.setAttribute('aria-label', 'Kommentar, frivilligt');
+            text.maxLength = MAX; text.placeholder = Txt('Säg något till Mikael om du vill. Skriv inga namn eller telefonnummer.'); text.setAttribute('aria-label', Txt('Kommentar, frivilligt'));
             skicka.type = 'button'; not.setAttribute('role', 'status'); mer.hidden = true;
             skicka.addEventListener('click', function () {
                 if (!valt || skicka.disabled) return;
-                skicka.disabled = true; not.textContent = 'Skickar …';
+                skicka.disabled = true; not.textContent = Txt('Skickar …');
                 fetch(URL, {
                     method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY },
                     body: JSON.stringify({ p_spel: o.spel, p_stjarnor: valt, p_kommentar: text.value.slice(0, MAX) })
                 }).then(function (r) { return r.ok ? r.json() : null; }).then(function (r) {
                     if (!r || !r.ok) throw new Error('nej');
                     if (o.nyckel) try { localStorage.setItem(o.nyckel, '1'); } catch (e) {}
-                    ruta.textContent = ''; var tack = el('p', 'bt-rubrik', valt >= 4 ? 'Tack! Mikael läser varenda kommentar.' : 'Tack för ärligheten! Mikael läser varenda kommentar.');
+                    ruta.textContent = ''; var tack = el('p', 'bt-rubrik', valt >= 4 ? Txt('Tack! Mikael läser varenda kommentar.') : Txt('Tack för ärligheten! Mikael läser varenda kommentar.'));
                     tack.setAttribute('role', 'status'); ruta.appendChild(tack);
                     if (o.klar) o.klar();
-                }).catch(function () { skicka.disabled = false; not.textContent = 'Det gick inte att skicka just nu. Försök igen om en stund.'; });
+                }).catch(function () { skicka.disabled = false; not.textContent = Txt('Det gick inte att skicka just nu. Försök igen om en stund.'); });
             });
             // Tryck och tangenter här inne ska inte styra spelet runt omkring.
             ruta.addEventListener('click', function (e) { e.stopPropagation(); });

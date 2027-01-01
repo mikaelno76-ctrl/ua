@@ -386,7 +386,7 @@ function makeRenderer(canvas){
     line(c,-b*.52,0,b*.52,0,'#dff9ff99',1.4);
     c.restore();
     // På låga skärmar får flaggan räcka. Där finns ingen plats för en skylt mellan fartygen och knapparna.
-    if(!f&&cam.h>=420)tag(c,(lever?'Hemvärnet · ':'Tyst · ')+g.oNamn,x,Math.max(70,y-b*.2-30),lever?'#ffe19b':'#ffb197',15,'#0a2233cf');
+    if(!f&&cam.h>=420)tag(c,(lever?Txt('Hemvärnet · '):Txt('Tyst · '))+g.oNamn,x,Math.max(70,y-b*.2-30),lever?'#ffe19b':'#ffb197',15,'#0a2233cf');
   }
   function drawShips(c,g){
     const {w,sx,X,y0,left,right}=cam;const t=g.time,f=g.film;
@@ -727,7 +727,7 @@ function makeRenderer(canvas){
       if(yy>top-3&&yy<bottom-5&&layer(xx,n)<floorAt(xx)+7){
         if(!n||w>610||g.stealth){
           const left=tiny?12:20;
-          text(c,n?'DJUPSKIKT':'SPRÅNGSKIKT',left,yy-10,15,n?'#a6deff':'#acfff0','left');
+          text(c,n?Txt('DJUPSKIKT'):Txt('SPRÅNGSKIKT'),left,yy-10,15,n?'#a6deff':'#acfff0','left');
         }
       }
     }
@@ -741,11 +741,11 @@ function makeRenderer(canvas){
       for(const s of synliga){
         const vald=s===a;
         let label,farg='#deecf0',back='#072536db';
-        if(s.nere==='bordad'){label='Bordad';farg='#abf7e6'}
-        else if(s.nere==='stoppad'){label='Stoppad';farg='#abf7e6'}
+        if(s.nere==='bordad'){label=Txt('Bordad');farg='#abf7e6'}
+        else if(s.nere==='stoppad'){label=Txt('Stoppad');farg='#abf7e6'}
         else if(s.known&&s.T.fiende){label=s.T.namn;farg='#ffb199';back='#421f25ed'}
         else if(s.known){label=s.T.namn;farg='#abf7e6'}
-        else label=s.scan>0?'Analys '+Math.floor(s.scan*100)+' %':'Okänd';
+        else label=s.scan>0?Txt('Analys {0} %', Math.floor(s.scan*100)):Txt('Okänd');
         const bredd=c.measureText(label).width+18,xx=clamp(X(s.x),bredd/2+4,w-bredd/2-4);
         const krock=rad=>ritade.some(r=>r.rad===rad&&Math.abs(r.x-xx)<(r.w+bredd)/2+5);
         const rad=!krock(0)?0:!krock(1)?1:-1;
@@ -770,7 +770,7 @@ function makeRenderer(canvas){
         if(!s)continue;
         const xx=dir===1?w-20:20,yy=Math.max(y0+58,116);
         c.save();c.translate(xx,yy);c.scale(dir,1);line(c,-7,-8,0,0,'#c9d6da',2.2);line(c,0,0,-7,8,'#c9d6da',2.2);c.restore();
-        text(c,'Okänd',clamp(xx-dir*30,36,w-36),yy+22,15,'#c9d6da');
+        text(c,Txt('Okänd'),clamp(xx-dir*30,36,w-36),yy+22,15,'#c9d6da');
       }
     }
     // Kurslinjen: hit är ubåten på väg om tummen ligger kvar.
@@ -813,7 +813,7 @@ function makeRenderer(canvas){
         if(!near){dot(c,0,0,4,col);glow(c,0,0,19,col,.54)}
         c.restore();
         const ly=my+rad+20;
-        if(!near&&ly<h-65&&mx>38&&mx<w-38)tag(c,'Skjutläge',mx,ly,'#ffe19b',fs,'#102733d1');
+        if(!near&&ly<h-65&&mx>38&&mx<w-38)tag(c,Txt('Skjutläge'),mx,ly,'#ffe19b',fs,'#102733d1');
       }
     }
     const tx=X(a.x);
@@ -828,7 +828,7 @@ function makeRenderer(canvas){
     }
     if(g.slow<.8&&near&&g.ammo){
       const yy=y-32-clamp(6*sx,12,23);
-      if(yy>top+12)tag(c,'SKJUTKLAR',x,yy,'#071f2b',fs,'#ffce61');
+      if(yy>top+12)tag(c,Txt('SKJUTKLAR'),x,yy,'#071f2b',fs,'#ffce61');
     }
     if(pointer&&!pointer.ring){
       const rx=pointer.x,ry=pointer.y;
@@ -838,13 +838,13 @@ function makeRenderer(canvas){
     c.restore();
   }
   const FILMTEXT={
-    torpedo:f=>f.ok?['DIREKTTRÄFF','#ffe7a2']:['BOM','#d7f3ff'],
-    hv:f=>[f.u.effekt==='stoppad'?'BRYGGAN TRÄFFAD':'HEMVÄRNET  ·  TRÄFF','#ffe7a2'],
-    hamnd:()=>['HEMVÄRNSGRUPPEN UTSLAGEN','#ffb09a'],
-    kj:f=>f.ok?['BORDAD  ·  '+f.ship.T.fangar+' FÅNGAR','#bff7e6']:['KUSTJÄGARNA FÖRLORADE','#ffb09a'],
-    visby:f=>f.ok?['VISBY  ·  TRÄFF','#ffe7a2']:['KORVETTEN SÄNKT','#ffb09a'],
-    heli:f=>f.ok?['HELIKOPTER  ·  TRÄFF','#ffe7a2']:['HELIKOPTERN NEDSKJUTEN','#ffb09a'],
-    jas:()=>['JAS  ·  TRÄFF','#ffe7a2']
+    torpedo:f=>f.ok?[Txt('DIREKTTRÄFF'),'#ffe7a2']:[Txt('BOM'),'#d7f3ff'],
+    hv:f=>[f.u.effekt==='stoppad'?Txt('BRYGGAN TRÄFFAD'):Txt('HEMVÄRNET  ·  TRÄFF'),'#ffe7a2'],
+    hamnd:()=>[Txt('HEMVÄRNSGRUPPEN UTSLAGEN'),'#ffb09a'],
+    kj:f=>f.ok?[Txt('BORDAD  ·  {0} FÅNGAR', f.ship.T.fangar),'#bff7e6']:[Txt('KUSTJÄGARNA FÖRLORADE'),'#ffb09a'],
+    visby:f=>f.ok?[Txt('VISBY  ·  TRÄFF'),'#ffe7a2']:[Txt('KORVETTEN SÄNKT'),'#ffb09a'],
+    heli:f=>f.ok?[Txt('HELIKOPTER  ·  TRÄFF'),'#ffe7a2']:[Txt('HELIKOPTERN NEDSKJUTEN'),'#ffb09a'],
+    jas:()=>[Txt('JAS  ·  TRÄFF'),'#ffe7a2']
   };
   function frame(g,pointer,dt,styr){
     const {w,h,c}=view;

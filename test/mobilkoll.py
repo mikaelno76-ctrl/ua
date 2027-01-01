@@ -13,6 +13,7 @@ MAT = """(()=>{
   const K=kn.map((e,i)=>{const k=e.closest('.kropp');if(!k)return R[i];const q=k.getBoundingClientRect(),r=R[i],top=Math.max(r.top,q.top),bottom=Math.min(r.bottom,q.bottom);return bottom-top>1?{left:r.left,right:r.right,top,bottom}:null});
   kn.forEach((e,i)=>{const r=R[i],namn=e.id||e.dataset.do||e.dataset.kind||e.dataset.nr||e.className;
     if(r.width<47.5||r.height<47.5)ut.push('liten knapp '+namn+' '+Math.round(r.width)+'×'+Math.round(r.height));
+    if(e.scrollWidth>e.clientWidth+1)ut.push('texten får inte plats '+namn+': '+e.textContent.trim().slice(0,40));
     const rulla=e.closest('.kropp');
     if(!rulla&&(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1))ut.push('knapp utanför skärmen '+namn);
     for(let j=i+1;j<kn.length;j++){const a=K[i],q=K[j];if(!a||!q)continue;const dx=Math.max(q.left-a.right,a.left-q.right),dy=Math.max(q.top-a.bottom,a.top-q.bottom);

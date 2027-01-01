@@ -59,6 +59,7 @@
     <h1>SPRÅNGSKIKTET</h1>
     <div id="location">Öster om Gotland</div>
   </div>
+  <div id="sprakval"></div>
   <div id="startActions">
     <div id="resor" role="group" aria-label="Välj resa"></div>
     <button class="primary" id="start"><svg><use href="#play"/></svg><span id="startText">Starta uppdrag</span></button>
@@ -103,7 +104,7 @@
   <section id="bladinre" role="dialog" aria-modal="true" aria-labelledby="bladrubrik">
     <h2 id="bladrubrik"></h2>
     <p id="bladrad"></p>
-    <div id="bladrader"></div>
+    <div id="bladrader" class="kropp"></div>
     <button id="bladstang" class="secondary">Avbryt</button>
   </section>
 </div>
@@ -114,6 +115,14 @@
   </section>
 </div>
 </main>
+<script src="sprak.js"></script>
+<script src="sprak_texter.js"></script>
+<script>
+Sprak.sida(document.getElementById('stage'));
+document.getElementById('sprakval').append(Sprak.flaggor());
+if(Sprak.kod!=='sv')document.title='Språngskiktet – '+Txt('Öster om Gotland');
+document.documentElement.style.setProperty('--ny',{sv:"'NY'",en:"'NEW'",fr:"'NEUF'",es:"'NUEVO'",it:"'NUOVO'"}[Sprak.kod]);
+</script>
 <script src="tratt.js"></script>
 <script src="betyg.js"></script>
 <script src="relationspiloten.js"></script>

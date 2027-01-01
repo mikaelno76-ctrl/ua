@@ -29,19 +29,21 @@ function clearance(x){
 // ---------- Fartygen ----------
 // vapen: 0 obeväpnad, 1 lätt, 2 tung, 3 tung med luftvärn och egen helikopter.
 // sonar: -1 ingen, 0 stoppas av språngskiktet, 1 stoppas av djupskiktet, 2 stoppas bara av berg.
+// best+'s' slås upp som egen text, eftersom ägaren skrivs olika på olika språk.
+const agare=typ=>Txt(typ.best_+'s');
 const TYP={
-  transport:{namn:'Trupptransport',best:'Trupptransporten',skin:2,ton:'fiende',bredd:80,vapen:0,sonar:-1,bordas:1,fangar:60},
-  lbat:{namn:'Landstigningsbåt',best:'Landstigningsbåten',skin:'lbat',bredd:46,vapen:0,sonar:-1,bordas:1,liten:1,fangar:20},
-  patrull:{namn:'Patrullbåt',best:'Patrullbåten',skin:3,ton:'fiende',bredd:60,vapen:1,sonar:0,liten:1},
-  snabb:{namn:'Robotbåt',best:'Robotbåten',skin:3,ton:'mork',bredd:54,vapen:1,sonar:0,snabb:1},
-  stor:{namn:'Störfartyg',best:'Störfartyget',skin:0,ton:'stor',bredd:84,vapen:0,sonar:-1,stor:1,baraTorped:1},
-  korvett:{namn:'Robotkorvett',best:'Robotkorvetten',skin:1,ton:'fiende',bredd:82,vapen:2,sonar:1},
-  fregatt:{namn:'Fregatt',best:'Fregatten',skin:0,bredd:96,vapen:3,sonar:2,lv:1},
-  ledning:{namn:'Ledningsfartyg',best:'Ledningsfartyget',skin:0,ton:'mork',bredd:108,vapen:1,sonar:1,lv:1,baraTorped:1},
-  farja:{namn:'Civil färja',best:'Färjan',skin:2,bredd:78,saker:'civil'},
-  fiske:{namn:'Fiskebåt',best:'Fiskebåten',skin:'fiske',bredd:42,saker:'civil'},
-  egen:{namn:'Egen korvett',best:'Korvetten',skin:1,bredd:82,saker:'egen'},
-  bevak:{namn:'Egen bevakningsbåt',best:'Bevakningsbåten',skin:3,bredd:58,saker:'egen'}
+  transport:{namn:Txt('Trupptransport'),best:Txt('Trupptransporten'),best_:'Trupptransporten',skin:2,ton:'fiende',bredd:80,vapen:0,sonar:-1,bordas:1,fangar:60},
+  lbat:{namn:Txt('Landstigningsbåt'),best:Txt('Landstigningsbåten'),best_:'Landstigningsbåten',skin:'lbat',bredd:46,vapen:0,sonar:-1,bordas:1,liten:1,fangar:20},
+  patrull:{namn:Txt('Patrullbåt'),best:Txt('Patrullbåten'),best_:'Patrullbåten',skin:3,ton:'fiende',bredd:60,vapen:1,sonar:0,liten:1},
+  snabb:{namn:Txt('Robotbåt'),best:Txt('Robotbåten'),best_:'Robotbåten',skin:3,ton:'mork',bredd:54,vapen:1,sonar:0,snabb:1},
+  stor:{namn:Txt('Störfartyg'),best:Txt('Störfartyget'),best_:'Störfartyget',skin:0,ton:'stor',bredd:84,vapen:0,sonar:-1,stor:1,baraTorped:1},
+  korvett:{namn:Txt('Robotkorvett'),best:Txt('Robotkorvetten'),best_:'Robotkorvetten',skin:1,ton:'fiende',bredd:82,vapen:2,sonar:1},
+  fregatt:{namn:Txt('Fregatt'),best:Txt('Fregatten'),best_:'Fregatten',skin:0,bredd:96,vapen:3,sonar:2,lv:1},
+  ledning:{namn:Txt('Ledningsfartyg'),best:Txt('Ledningsfartyget'),best_:'Ledningsfartyget',skin:0,ton:'mork',bredd:108,vapen:1,sonar:1,lv:1,baraTorped:1},
+  farja:{namn:Txt('Civil färja'),best:Txt('Färjan'),best_:'Färjan',skin:2,bredd:78,saker:'civil'},
+  fiske:{namn:Txt('Fiskebåt'),best:Txt('Fiskebåten'),best_:'Fiskebåten',skin:'fiske',bredd:42,saker:'civil'},
+  egen:{namn:Txt('Egen korvett'),best:Txt('Korvetten'),best_:'Korvetten',skin:1,bredd:82,saker:'egen'},
+  bevak:{namn:Txt('Egen bevakningsbåt'),best:Txt('Bevakningsbåten'),best_:'Bevakningsbåten',skin:3,bredd:58,saker:'egen'}
 };
 for(const [id,T] of Object.entries(TYP)){T.id=id;T.fiende=!T.saker}
 
@@ -216,25 +218,25 @@ class Mote{
     const s=f.ship,R=this.resa;
     this.charge=null;this.exposure=0;this.slow=1;this.focus=0;this.slowSpent=false;this.entered=false;this.grace=1.8;
     if(f.kind==='torpedo'){
-      if(!f.ok){this.notify('Bom. Torpeden gick förbi.',2.6);this.exposure=.35;this.refresh();return}
+      if(!f.ok){this.notify(Txt('Bom. Torpeden gick förbi.'),2.6);this.exposure=.35;this.refresh();return}
       this.avfor(s,'sänkt');
       if(!s.T.fiende){this.finished=s.T.saker;this.emit('felbat');return}
-      this.notify('Träff! '+s.T.namn+' sänkt.',2.3);
+      this.notify(Txt('Träff! {0} sänkt.', s.T.namn),2.3);
     }else if(f.kind==='hamnd'){
       R.forlora('hv',f.o);this.o=null;
-      this.notify('Hemvärnet på '+f.o.namn+' svarar inte längre.',3.4);
+      this.notify(Txt('Hemvärnet på {0} svarar inte längre.', f.o.namn),3.4);
     }else{
       const u=f.u;
       if(u.ok){
         this.avfor(s,u.effekt);
-        if(u.effekt==='bordad')this.notify(s.T.namn+' bordad. '+s.T.fangar+' fångar.',2.8);
-        else if(u.effekt==='stoppad')this.notify(s.T.namn+' ligger stilla med skadad brygga.',2.8);
-        else this.notify(s.T.namn+' utslagen. En torped sparad.',2.6);
+        if(u.effekt==='bordad')this.notify(Txt('{0} bordad. {1} fångar.', s.T.namn, s.T.fangar),2.8);
+        else if(u.effekt==='stoppad')this.notify(Txt('{0} ligger stilla med skadad brygga.', s.T.namn),2.8);
+        else this.notify(Txt('{0} utslagen. En torped sparad.', s.T.namn),2.6);
       }else{
         R.forlora(f.kind,u);
         this.notify(u.text,3.6);
       }
-      if(u.larm){R.larm=Math.min(2,R.larm+1);this.notify((u.ok?s.T.namn+' utslagen. ':'')+'Hela havet vet nu att vi är här.',3.4)}
+      if(u.larm){R.larm=Math.min(2,R.larm+1);this.notify(u.ok?Txt('{0} utslagen. Hela havet vet nu att vi är här.',s.T.namn):Txt('Hela havet vet nu att vi är här.'),3.4)}
       if(u.norrland)R.norrland.push(u.norrland);
       // Hemvärnet har röjt sig. Finns det tunga fartyg kvar kommer svaret.
       if(f.kind==='hv'&&u.av&&this.o)this.ko.push({kind:'hamnd',ok:true,o:this.o,ship:u.av,t:0,life:2.6,x:this.p.x,y:this.p.y,impact:false,dir:1});
@@ -270,7 +272,7 @@ class Mote{
       this.finished='framme';this.emit('framme');return;
     }
     for(const g of R.grupper){
-      if(g!==this.grupp&&g.fiende&&!g.slut&&!g.varnad&&R.tid>=g.eta){g.varnad=true;this.notify('Radio: en annan grupp har nått '+g.hamn.namn+'.',3.2);this.emit('framme')}
+      if(g!==this.grupp&&g.fiende&&!g.slut&&!g.varnad&&R.tid>=g.eta){g.varnad=true;this.notify(Txt('Radio: en annan grupp har nått {0}.', g.hamn.namn),3.2);this.emit('framme')}
     }
     let ux=input.x||0,uy=input.y||0;
     const lock=!!(input.ring&&this.mark);
@@ -319,7 +321,7 @@ class Mote{
           if(old<.22&&a.scan>=.22)this.emit('ping');
           if(a.scan>=1){
             a.known=true;this.emit(a.T.fiende?'enemy':'friend');
-            if(!a.T.fiende){this.notify(a.T.namn+'  ·  Fri passage',2);if(this.sel===a)this.sel=null}
+            if(!a.T.fiende){this.notify(Txt('{0}  ·  Fri passage', a.T.namn),2);if(this.sel===a)this.sel=null}
           }
         }
       }
@@ -338,9 +340,9 @@ class Mote{
       const q=this.charge;q.t+=timeStep;
       if(q.t>Mote.BOMBTID){
         if(delta(q,p)<44){
-          this.hp--;this.hitFlash=.75;this.emit('hit');this.notify('Träff i skrovet! Sök skydd under skiktet.',2.6);
+          this.hp--;this.hitFlash=.75;this.emit('hit');this.notify(Txt('Träff i skrovet! Sök skydd under skiktet.'),2.6);
           if(this.hp<=0){this.lose('sunk');return}
-        }else{this.emit('distant');this.notify('Du undkom sjunkbomben.',1.8)}
+        }else{this.emit('distant');this.notify(Txt('Du undkom sjunkbomben.'),1.8)}
         this.charge=null;this.grace=3.5;
       }
     }

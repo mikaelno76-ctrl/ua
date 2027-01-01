@@ -31,28 +31,28 @@ const VAGAR={
   K:{hamn:'katt',p:[[520,96],[400,250],[300,420],[300,600],[268,680]]}
 };
 const STOD={
-  hv:{namn:'Hemvärnet',kort:'Hemvärn',bild:'hv'},
-  kj:{namn:'Kustjägarna',kort:'Kustjägare',bild:'kj'},
-  visby:{namn:'Visbykorvetterna',kort:'Visby',bild:'visby'},
-  heli:{namn:'Helikoptern',kort:'Helikopter',bild:'heli'},
-  jas:{namn:'Flygvapnet',kort:'JAS',bild:'jas'}
+  hv:{namn:Txt('Hemvärnet'),kort:Txt('Hemvärn'),bild:'hv'},
+  kj:{namn:Txt('Kustjägarna'),kort:Txt('Kustjägare'),bild:'kj'},
+  visby:{namn:Txt('Visbykorvetterna'),kort:Txt('Visby'),bild:'visby'},
+  heli:{namn:Txt('Helikoptern'),kort:Txt('Helikopter'),bild:'heli'},
+  jas:{namn:Txt('Flygvapnet'),kort:'JAS',bild:'jas'}
 };
 const KORVETTER=['HMS Nyköping','HMS Karlstad'];
-const NORRLAND=['radarstationen utanför Luleå','järnvägsbron över Kalix älv','kraftverket i Porjus','bränsledepån i Boden'];
+const NORRLAND=[Txt('radarstationen utanför Luleå'),Txt('järnvägsbron över Kalix älv'),Txt('kraftverket i Porjus'),Txt('bränsledepån i Boden')];
 const VILA={visby:40,heli:50,jas:35};
 
 // En stjärna efter namnet betyder att fartyget går långt bakom de andra. Hemvärnet ser det bara som "något grått".
 const RESOR=[null,
-  {nr:1,namn:'Hemvärnet',ny:'hv',stod:['hv'],
-    text:'Två grupper är på väg mot Gotland. Sex torpeder räcker inte till allt. Hemvärnet ser från sina öar och kan skjuta på småbåtar.',
+  {nr:1,namn:Txt('Hemvärnet'),ny:'hv',stod:['hv'],
+    text:Txt('Två grupper är på väg mot Gotland. Sex torpeder räcker inte till allt. Hemvärnet ser från sina öar och kan skjuta på småbåtar.'),
     forslag:['ytte','oste','enho'],
     grupper:[
       {vag:'M',eta:215,fartyg:['patrull','transport','lbat','lbat']},
       {vag:'S',eta:285,fartyg:['transport','fiske','lbat','korvett*']},
       {vag:'F',eta:200,fartyg:['farja']}
     ]},
-  {nr:2,namn:'Kustjägarna',ny:'kj',stod:['hv','kj'],
-    text:'Kustjägarna kan borda en transport och ta den hel, med fångar. Men finns ett enda beväpnat fartyg kvar i gruppen kommer de aldrig fram.',
+  {nr:2,namn:Txt('Kustjägarna'),ny:'kj',stod:['hv','kj'],
+    text:Txt('Kustjägarna kan borda en transport och ta den hel, med fångar. Men finns ett enda beväpnat fartyg kvar i gruppen kommer de aldrig fram.'),
     forslag:['sken','ytte','oste'],
     grupper:[
       {vag:'N',eta:200,fartyg:['transport','lbat']},
@@ -60,8 +60,8 @@ const RESOR=[null,
       {vag:'S2',eta:330,fartyg:['stor','transport','korvett*']},
       {vag:'K',eta:260,fartyg:['fiske']}
     ]},
-  {nr:3,namn:'Visby',ny:'visby',stod:['hv','kj','visby'],
-    text:'Två Visbykorvetter väntar i Slite. Automatkanonerna tar småbåtar hela dagen. Mot en fregatt är det korvetterna som går till botten.',
+  {nr:3,namn:Txt('Visby'),ny:'visby',stod:['hv','kj','visby'],
+    text:Txt('Två Visbykorvetter väntar i Slite. Automatkanonerna tar småbåtar hela dagen. Mot en fregatt är det korvetterna som går till botten.'),
     forslag:['furi','ytte','sild'],
     grupper:[
       {vag:'M2',eta:205,fartyg:['snabb','snabb','patrull','transport']},
@@ -69,16 +69,16 @@ const RESOR=[null,
       {vag:'F',eta:190,fartyg:['bevak']},
       {vag:'K',eta:300,fartyg:['farja']}
     ]},
-  {nr:4,namn:'Helikoptern',ny:'heli',stod:['hv','kj','visby','heli'],
-    text:'Helikoptern hinner ikapp robotbåtarna, som är svåra att träffa med torped. Men efteråt vet hela Östersjön att du är här.',
+  {nr:4,namn:Txt('Helikoptern'),ny:'heli',stod:['hv','kj','visby','heli'],
+    text:Txt('Helikoptern hinner ikapp robotbåtarna, som är svåra att träffa med torped. Men efteråt vet hela Östersjön att du är här.'),
     forslag:['oste','sild','ytte'],
     grupper:[
       {vag:'S',eta:200,fartyg:['snabb','snabb','snabb','transport']},
       {vag:'M',eta:290,fartyg:['stor','korvett','transport','lbat','fregatt*']},
       {vag:'F',eta:230,fartyg:['farja']}
     ]},
-  {nr:5,namn:'Flygvapnet',ny:'jas',stod:['hv','kj','visby','heli','jas'],
-    text:'Huvudstyrkan kommer. JAS kan sänka nästan vad som helst på avstånd. Men varje plan som är här saknas någon annanstans.',
+  {nr:5,namn:Txt('Flygvapnet'),ny:'jas',stod:['hv','kj','visby','heli','jas'],
+    text:Txt('Huvudstyrkan kommer. JAS kan sänka nästan vad som helst på avstånd. Men varje plan som är här saknas någon annanstans.'),
     forslag:['sken','ytte','oste'],
     grupper:[
       {vag:'N',eta:195,fartyg:['stor','patrull','transport','lbat']},
@@ -98,8 +98,12 @@ function vagPunkt(p,u){
     kvar-=d;
   }
 }
-const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' och '+a[a.length-1];
-const antal=(n,en,flera)=>(n===1?(en.startsWith('ett ')?'ett':'en'):['noll','en','två','tre','fyra','fem','sex'][n]||n)+' '+(n===1?en.replace(/^ett /,''):flera);
+const lista=a=>a.length<2?a.join(''):Txt('{0} och {1}',a.slice(0,-1).join(', '),a[a.length-1]);
+// Hur många av varje typ, med räkneord. Artikeln hör till texten, eftersom den böjs olika på olika språk.
+const ETT={transport:Txt('en trupptransport'),lbat:Txt('en landstigningsbåt'),patrull:Txt('en patrullbåt'),snabb:Txt('en robotbåt'),stor:Txt('ett störfartyg'),korvett:Txt('en robotkorvett'),fregatt:Txt('en fregatt'),ledning:Txt('ett ledningsfartyg'),farja:Txt('en civil färja'),fiske:Txt('en fiskebåt'),egen:Txt('en egen korvett'),bevak:Txt('en egen bevakningsbåt')};
+const FLERA={transport:Txt('trupptransporter'),lbat:Txt('landstigningsbåtar'),patrull:Txt('patrullbåtar'),snabb:Txt('robotbåtar'),stor:Txt('störfartyg'),korvett:Txt('robotkorvetter'),fregatt:Txt('fregatter'),ledning:Txt('ledningsfartyg'),farja:Txt('färjor'),fiske:Txt('fiskebåtar'),egen:Txt('egna korvetter'),bevak:Txt('egna bevakningsbåtar')};
+const RAKNEORD=[Txt('noll'),Txt('en'),Txt('två'),Txt('tre'),Txt('fyra'),Txt('fem'),Txt('sex')];
+const antal=(n,id)=>n===1?ETT[id]:(RAKNEORD[n]||n)+' '+FLERA[id];
 
 class Resa{
   constructor(nr,styrkor,emit=()=>{}){
@@ -164,7 +168,7 @@ class Resa{
         const ny=!g.kontakt||g.kontakt.kalla!=='hv';
         g.kontakt={x:g.pos.x,y:g.pos.y,t:this.tid,u:this.tid/g.eta,kalla:'hv',o};
         for(const f of g.fartyg)if(!f.skymd&&!f.known){f.known=true;f.scan=1}
-        if(ny){g.kand=true;this.rop.push({t:this.tid,text:'Hemvärnet på '+o.namn+': '+this.beskriv(g)});this.emit('rapport')}
+        if(ny){g.kand=true;this.rop.push({t:this.tid,text:Txt('Hemvärnet på {0}: {1}',o.namn,this.beskriv(g))});this.emit('rapport')}
       }else if(Math.hypot(g.pos.x-this.sub.x,g.pos.y-this.sub.y)<210){
         g.kontakt={x:g.pos.x,y:g.pos.y,t:this.tid,u:this.tid/g.eta,kalla:'sonar'};
       }
@@ -173,11 +177,9 @@ class Resa{
   beskriv(g){
     const lever=g.fartyg.filter(f=>!f.nere),ser=lever.filter(f=>f.known),gra=lever.length-ser.length;
     const n={};for(const f of ser)n[f.T.id]=(n[f.T.id]||0)+1;
-    const flera={transport:'trupptransporter',lbat:'landstigningsbåtar',patrull:'patrullbåtar',snabb:'robotbåtar',stor:'störfartyg',korvett:'robotkorvetter',fregatt:'fregatter',ledning:'ledningsfartyg',farja:'färjor',fiske:'fiskebåtar',egen:'egna korvetter',bevak:'egna bevakningsbåtar'};
-    const ett={stor:1,ledning:1};
-    const delar=Object.entries(n).map(([id,k])=>antal(k,(ett[id]?'ett ':'')+TYP[id].namn.toLowerCase(),flera[id]));
-    if(!g.fiende&&!gra)return 'det är bara '+lista(delar)+'. Låt '+(ser.length>1?'dem':'den')+' gå.';
-    if(gra)delar.push('något grått längre ut');
+    const delar=Object.entries(n).map(([id,k])=>antal(k,id));
+    if(!g.fiende&&!gra)return ser.length>1?Txt('det är bara {0}. Låt dem gå.',lista(delar)):Txt('det är bara {0}. Låt den gå.',lista(delar));
+    if(gra)delar.push(Txt('något grått längre ut'));
     return lista(delar)+'.';
   }
   // ---- Tiden på kartan ----
@@ -261,10 +263,10 @@ class Resa{
   forlora(kind,u){
     if(kind==='hv'){
       const o=u.o||u;this.hvLever[o.id]=false;this.styrkor.hv--;
-      this.forluster.push('Hemvärnsgruppen på '+o.namn);
-    }else if(kind==='kj'){this.styrkor.kj--;this.forluster.push('En kustjägarpluton med stridsbåt')}
-    else if(kind==='visby'){this.styrkor.visby--;this.forluster.push(KORVETTER[this.styrkor.visby]||'En korvett')}
-    else if(kind==='heli'){this.styrkor.heli--;this.forluster.push('Helikoptern med besättning')}
+      this.forluster.push(Txt('Hemvärnsgruppen på {0}', o.namn));
+    }else if(kind==='kj'){this.styrkor.kj--;this.forluster.push(Txt('En kustjägarpluton med stridsbåt'))}
+    else if(kind==='visby'){this.styrkor.visby--;this.forluster.push(KORVETTER[this.styrkor.visby]||Txt('En korvett'))}
+    else if(kind==='heli'){this.styrkor.heli--;this.forluster.push(Txt('Helikoptern med besättning'))}
   }
   bokfor(s,hur){if(hur==='bordad')this.kjUte++}
   resultat(){
@@ -297,25 +299,25 @@ function duger(kind,s){
 // Får ordern ges just nu? Svarar med skälet om den inte får det.
 function kanStod(kind,m){
   const R=m.resa,s=m.target;
-  if(!R.def.stod.includes(kind))return {ok:false,skal:'Inte med på den här resan.',dold:true};
-  if(kind==='hv'&&!R.bemannade.length)return {ok:false,skal:'Inga hemvärnsgrupper kvar.'};
-  if(kind==='kj'&&R.styrkor.kj<=0)return {ok:false,skal:'Inga plutoner kvar.'};
-  if(kind==='kj'&&R.kvar('kj')<=0)return {ok:false,skal:'Plutonerna vaktar fångar.'};
-  if(kind==='visby'&&R.styrkor.visby<=0)return {ok:false,skal:'Inga korvetter kvar.'};
-  if(kind==='heli'&&R.styrkor.heli<=0)return {ok:false,skal:'Helikoptern är förlorad.'};
-  if(!s||!s.known)return {ok:false,skal:'Identifiera målet först.'};
-  if(!s.T.fiende)return {ok:false,skal:'Det där är ingen fiende.'};
-  if(s.T.baraTorped)return {ok:false,skal:s.T.best+' kräver en torped.'};
-  if(!duger(kind,s))return {ok:false,skal:{hv:'För stort för hemvärnets vapen.',kj:'Går inte att borda.',heli:'För tungt för helikoptern.'}[kind]||'Fel sorts mål.'};
+  if(!R.def.stod.includes(kind))return {ok:false,skal:Txt('Inte med på den här resan.'),dold:true};
+  if(kind==='hv'&&!R.bemannade.length)return {ok:false,skal:Txt('Inga hemvärnsgrupper kvar.')};
+  if(kind==='kj'&&R.styrkor.kj<=0)return {ok:false,skal:Txt('Inga plutoner kvar.')};
+  if(kind==='kj'&&R.kvar('kj')<=0)return {ok:false,skal:Txt('Plutonerna vaktar fångar.')};
+  if(kind==='visby'&&R.styrkor.visby<=0)return {ok:false,skal:Txt('Inga korvetter kvar.')};
+  if(kind==='heli'&&R.styrkor.heli<=0)return {ok:false,skal:Txt('Helikoptern är förlorad.')};
+  if(!s||!s.known)return {ok:false,skal:Txt('Identifiera målet först.')};
+  if(!s.T.fiende)return {ok:false,skal:Txt('Det där är ingen fiende.')};
+  if(s.T.baraTorped)return {ok:false,skal:Txt('{0} kräver en torped.', s.T.best)};
+  if(!duger(kind,s))return {ok:false,skal:{hv:Txt('För stort för hemvärnets vapen.'),kj:Txt('Går inte att borda.'),heli:Txt('För tungt för helikoptern.')}[kind]||Txt('Fel sorts mål.')};
   if(kind==='hv'){
-    if(!m.o)return {ok:false,skal:'Ingen bemannad ö här.'};
-    if(R.hvSkott[m.o.id]<=0)return {ok:false,skal:'Pansarskotten på '+m.o.namn+' är slut.'};
-    if(s.skymd)return {ok:false,skal:'För långt ut för hemvärnet.'};
-    if(Math.abs(s.x-m.oX)>270)return {ok:false,skal:'Utom räckhåll från '+m.o.namn+'.'};
+    if(!m.o)return {ok:false,skal:Txt('Ingen bemannad ö här.')};
+    if(R.hvSkott[m.o.id]<=0)return {ok:false,skal:Txt('Pansarskotten på {0} är slut.', m.o.namn)};
+    if(s.skymd)return {ok:false,skal:Txt('För långt ut för hemvärnet.')};
+    if(Math.abs(s.x-m.oX)>270)return {ok:false,skal:Txt('Utom räckhåll från {0}.', m.o.namn)};
   }
-  if(m.stord)return {ok:false,skal:'Radion är störd. Sänk störfartyget först.'};
-  if(R.vilar(kind)>0)return {ok:false,skal:'Åter om '+Math.ceil(R.vilar(kind))+' sekunder.'};
-  if(m.stealth!==0)return {ok:false,skal:'Stig över språngskiktet för radiokontakt.',djup:true};
+  if(m.stord)return {ok:false,skal:Txt('Radion är störd. Sänk störfartyget först.')};
+  if(R.vilar(kind)>0)return {ok:false,skal:Txt('Åter om {0} sekunder.', Math.ceil(R.vilar(kind)))};
+  if(m.stealth!==0)return {ok:false,skal:Txt('Stig över språngskiktet för radiokontakt.'),djup:true};
   return {ok:true};
 }
 // Vad som faktiskt händer. Här räknas alla fartyg i gruppen, också dem ingen har sett.
@@ -329,17 +331,17 @@ function utfall(kind,s,grupp,R){
   }
   if(kind==='kj'){
     const av=andra.find(f=>f.T.vapen>=1);
-    if(av)return {ok:false,av,text:'Stridsbåten kom aldrig fram. '+av.T.best+' sköt den i bitar.'};
+    if(av)return {ok:false,av,text:Txt('Stridsbåten kom aldrig fram. {0} sköt den i bitar.', av.T.best)};
     return {ok:true,effekt:'bordad'};
   }
   if(kind==='visby'){
     const n=R.styrkor.visby,av=lever.find(f=>f.T.vapen>=3)||(tunga.length>n-1?tunga.find(f=>f!==s)||tunga[0]:null);
-    if(av)return {ok:false,av,text:(KORVETTER[n-1]||'Korvetten')+' är sänkt. '+av.T.best+'s robotar hann först.'};
+    if(av)return {ok:false,av,text:Txt('{0} är sänkt. {1} robotar hann först.',KORVETTER[n-1]||Txt('Korvetten'),agare(av.T))};
     return {ok:true,effekt:'sänkt'};
   }
   if(kind==='heli'){
     const av=lever.find(f=>f.T.lv);
-    if(av)return {ok:false,av,larm:true,text:'Helikoptern är nedskjuten av '+av.T.best.toLowerCase()+'s luftvärn.'};
+    if(av)return {ok:false,av,larm:true,text:Txt('Helikoptern är nedskjuten av {0} luftvärn.',agare(av.T).toLowerCase())};
     return {ok:true,effekt:'sänkt',larm:true};
   }
   return {ok:true,effekt:'sänkt',norrland:NORRLAND[R.norrland.length%NORRLAND.length]};
@@ -351,46 +353,46 @@ function bedom(kind,m){
   const okanda=lever.filter(f=>!f.known&&f!==s).length;
   const kanda=lever.filter(f=>f.known&&f.T.fiende);
   const tunga=kanda.filter(f=>f.T.vapen>=2),vakt=kanda.find(f=>f.T.vapen>=1&&f!==s),lv=kanda.find(f=>f.T.lv);
-  const osakert=okanda?' Men allt är inte identifierat.':'';
+  const osakert=okanda?Txt(' Men allt är inte identifierat.'):'';
   const niva=okanda?'osakert':'bra';
   const en=f=>f.T.best;
   if(kind==='hv'){
     const t=tunga.find(f=>f!==s);
-    if(t)return {niva:'avrader',text:'Avråder. '+en(t)+' skjuter sönder ön så fort de röjer sig.'};
-    return {niva,text:(s.T.liten?'De når den med pansarskott från ön.':'De kan skjuta sönder bryggan så att hon stannar.')+osakert};
+    if(t)return {niva:'avrader',text:Txt('Avråder. {0} skjuter sönder ön så fort de röjer sig.', en(t))};
+    return {niva,text:(s.T.liten?Txt('De når den med pansarskott från ön.'):Txt('De kan skjuta sönder bryggan så att hon stannar.'))+osakert};
   }
   if(kind==='kj'){
-    if(vakt)return {niva:'avrader',text:'Avråder. '+en(vakt)+' skjuter stridsbåten i bitar.'};
-    return {niva,text:'Ingen eskort i sikte. De kan borda henne.'+osakert};
+    if(vakt)return {niva:'avrader',text:Txt('Avråder. {0} skjuter stridsbåten i bitar.', en(vakt))};
+    return {niva,text:Txt('Ingen eskort i sikte. De kan borda henne.{0}', osakert)};
   }
   if(kind==='visby'){
     const n=R.styrkor.visby,f=kanda.find(x=>x.T.vapen>=3);
-    if(f)return {niva:'avrader',text:'Avråder. Fregattens robotar når korvetterna först.'};
-    if(tunga.length>n-1)return {niva:'avrader',text:'Avråder. För tung eskort för '+(n>1?'två korvetter.':'en ensam korvett.')};
-    return {niva,text:'Automatkanonen räcker gott.'+osakert};
+    if(f)return {niva:'avrader',text:Txt('Avråder. Fregattens robotar når korvetterna först.')};
+    if(tunga.length>n-1)return {niva:'avrader',text:n>1?Txt('Avråder. För tung eskort för två korvetter.'):Txt('Avråder. För tung eskort för en ensam korvett.')};
+    return {niva,text:Txt('Automatkanonen räcker gott.{0}', osakert)};
   }
   if(kind==='heli'){
-    if(lv)return {niva:'avrader',text:'Avråder. '+en(lv)+'s luftvärn tar helikoptern.'};
-    return {niva:'osakert',text:'Den hinner ikapp. Men varenda rävunge från Kaliningrad till Slite vaknar.'};
+    if(lv)return {niva:'avrader',text:Txt('Avråder. {0} luftvärn tar helikoptern.',agare(lv.T))};
+    return {niva:'osakert',text:Txt('Den hinner ikapp. Men varenda rävunge från Kaliningrad till Slite vaknar.')};
   }
-  return {niva:'osakert',text:'Roboten träffar. Men planen behövs också i norr.'};
+  return {niva:'osakert',text:Txt('Roboten träffar. Men planen behövs också i norr.')};
 }
 // Sekondens råd i en mening, och vilket förband han föreslår.
 function rad(m){
   const s=m.target;
   if(!s)return {text:''};
-  if(!s.known)return {text:m.stealth?'Okänd kontakt. Vi hör dåligt här nere.':'Okänd kontakt. Gå närmare eller högre upp.'};
-  if(!s.T.fiende)return {text:s.T.namn+'. Den ska vi inte röra.'};
-  if(m.stord&&!s.T.stor)return {text:s.T.namn+'. Radion är störd, så vi får ingen hjälp förrän störfartyget är borta.'};
-  if(s.T.baraTorped)return {text:s.T.namn+'. '+(s.T.stor?'Det stör vår radio':'Luftvärnet tar allt vi skickar')+'. Det får bli en torped.'};
+  if(!s.known)return {text:m.stealth?Txt('Okänd kontakt. Vi hör dåligt här nere.'):Txt('Okänd kontakt. Gå närmare eller högre upp.')};
+  if(!s.T.fiende)return {text:Txt('{0}. Den ska vi inte röra.',s.T.namn)};
+  if(m.stord&&!s.T.stor)return {text:Txt('{0}. Radion är störd, så vi får ingen hjälp förrän störfartyget är borta.', s.T.namn)};
+  if(s.T.baraTorped)return {text:s.T.stor?Txt('{0}. Det stör vår radio. Det får bli en torped.',s.T.namn):Txt('{0}. Luftvärnet tar allt vi skickar. Det får bli en torped.',s.T.namn)};
   for(const kind of ['hv','kj','visby','heli','jas']){
     const k=kanStod(kind,m);
     if(!k.ok&&!k.djup)continue;
     const b=bedom(kind,m);
     if(b.niva==='avrader')continue;
     if(kind==='jas'&&m.ammo>0&&s.T.vapen<2)continue;
-    const vem={hv:'Hemvärnet kan ta den från '+(m.o?m.o.namn:'ön'),kj:'Kustjägarna kan borda henne',visby:'Visby kan ta den med kanonen',heli:'Helikoptern hinner ikapp den',jas:'Flygvapnet kan nå den'}[kind];
-    return {text:s.T.namn+'. '+vem+(b.niva==='osakert'&&kind!=='heli'&&kind!=='jas'?', tror jag.':'.'),kind,djup:!!k.djup};
+    const vem={hv:Txt('Hemvärnet kan ta den från {0}',m.o?m.o.namn:Txt('ön')),kj:Txt('Kustjägarna kan borda henne'),visby:Txt('Visby kan ta den med kanonen'),heli:Txt('Helikoptern hinner ikapp den'),jas:Txt('Flygvapnet kan nå den')}[kind];
+    return {text:b.niva==='osakert'&&kind!=='heli'&&kind!=='jas'?Txt('{0}. {1}, tror jag.',s.T.namn,vem):s.T.namn+'. '+vem+'.',kind,djup:!!k.djup};
   }
-  return {text:s.T.namn+'. '+(m.ammo?'Här får det bli en torped.':'Och vi har inga torpeder kvar.')};
+  return {text:m.ammo?Txt('{0}. Här får det bli en torped.',s.T.namn):Txt('{0}. Och vi har inga torpeder kvar.',s.T.namn)};
 }

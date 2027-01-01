@@ -133,7 +133,7 @@ function makeKarta(canvas){
         kvar.forEach((f,i)=>{c.fillStyle=!f.known?'#c9d6da':f.T.fiende?'#ff9d7a':'#9af0dc';c.fillRect(x-(n*b-1)/2+i*b,y-5,3.4,10)});
       }else txt(c,'?',x,y+1,fs+1,farg);
       c.restore();
-      if(!ofarlig)txt(c,(R.sedd(g)?'':'ca ')+tidtext(R.troddEta(g)-R.tid),x,y-r-10,fs,'#ffd9c8');
+      if(!ofarlig)txt(c,(R.sedd(g)?tidtext(R.troddEta(g)-R.tid):Txt('ca {0}',tidtext(R.troddEta(g)-R.tid))),x,y-r-10,fs,'#ffd9c8');
     }
     // ubåten, hur långt den hör och vart den är på väg
     const sx=X(R.sub.x),sy=Y(R.sub.y);
@@ -153,7 +153,7 @@ function makeKarta(canvas){
     glow(c,sx,sy,22,'#ffd36a',.35);
     c.save();c.translate(sx,sy);if(Math.abs(vinkel)>pi/2)c.scale(-1,1);ubat(c,0,0,0,liten?1:1.15);c.restore();
     const tips=val&&window.innerWidth<=window.innerHeight;
-    if(tips)txt(c,'Tryck på en ö för att flytta en grupp',w/2,h-16,fs,'#e9f8fb');
+    if(tips)txt(c,Txt('Tryck på en ö för att flytta en grupp'),w/2,h-16,fs,'#e9f8fb');
     // kompassros i hörnet
     const kx=w-28,ky=h-(tips?52:28);
     c.save();c.translate(kx,ky);c.strokeStyle='#bfe9df88';c.fillStyle='#bfe9dfaa';c.lineWidth=1;

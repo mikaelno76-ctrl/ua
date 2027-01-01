@@ -27,7 +27,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .crest svg{fill:currentColor;height:clamp(23px,3.5vh,54px);width:auto;aspect-ratio:46/35}
 h1{font:700 min(9.45vw,12.3vh)/1.2 Strids,Impact,sans-serif;transform:scaleX(1.055);padding:.10em 0;letter-spacing:.026em;background:linear-gradient(180deg,#fff 30%,#e0f3f5 76%,#aac9d9);color:#f9ffff;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 #location{text-transform:uppercase;font:700 clamp(16px,min(2vw,2.4vh),32px)/1.1 Brygga,sans-serif;letter-spacing:.39em;color:#d7f0f3;padding-left:.39em;text-shadow:0 2px 6px #002439}
-#startActions{bottom:max(3.2vh,var(--bottom));gap:clamp(8px,1.5vh,17px)}
+#startActions{bottom:calc(max(1.2vh,var(--bottom) - 8px) + 56px);gap:clamp(8px,1.5vh,17px)}
 .primary,.secondary{min-height:54px;padding:12px 26px;font:700 21px/1.05 Brygga,sans-serif;text-transform:uppercase;letter-spacing:.055em;border-radius:8px;position:relative}
 .primary{color:#061d2a;background:linear-gradient(#ffda79,#ffbf40);box-shadow:inset 0 1px #fff3bb,0 3px 0 #b9791c,0 5px 25px #0005,0 0 30px #ffc34815}
 #start{font-size:clamp(22px,2.85vh,34px);height:clamp(58px,7.8vh,86px);min-width:clamp(265px,33vh,390px);padding:12px 26px;border-radius:9px;gap:15px}
@@ -35,6 +35,9 @@ h1{font:700 min(9.45vw,12.3vh)/1.2 Strids,Impact,sans-serif;transform:scaleX(1.0
 .secondary{background:linear-gradient(#123e50f0,#0a2b3df0);border:1px solid #b2e8ff7a;box-shadow:0 3px 12px #01091077;color:white}
 .quiet{min-height:48px;font-size:20px;letter-spacing:.035em;text-shadow:0 2px 6px #00121e;gap:9px;padding:3px 16px}
 .quiet svg{width:21px;height:21px}
+/* Flaggorna: längst ner på en stående skärm, uppe till vänster på en liggande */
+#sprakval{position:absolute;left:0;right:0;bottom:max(1.2vh,var(--bottom) - 8px);pointer-events:none}
+#sprakval .flaggor{pointer-events:auto;width:max-content;margin:0 auto}
 /* De fem resorna: en siffra och de kronor man har tjänat */
 #resor{display:flex;gap:8px}
 .resa{width:56px;height:58px;flex-direction:column;gap:1px;border-radius:9px;border:1px solid #b2e8ff55;background:#052235d9;color:#d7eef3;box-shadow:0 3px 12px #01091066}
@@ -62,7 +65,7 @@ h1{font:700 min(9.45vw,12.3vh)/1.2 Strids,Impact,sans-serif;transform:scaleX(1.0
 #kstyrkor em{font-style:normal}
 #kstyrkor svg{width:17px;height:17px;color:#b1e2ee}
 #kstyrkor .ny{border-color:var(--gold);color:#fff}
-#kstyrkor .ny::after{content:'NY';font-size:14px;color:#061d2a;background:var(--gold);border-radius:3px;padding:2px 4px;margin-left:2px}
+#kstyrkor .ny::after{content:var(--ny,'NY');font-size:14px;color:#061d2a;background:var(--gold);border-radius:3px;padding:2px 4px;margin-left:2px}
 #kstyrkor .slut{opacity:.5;text-decoration:line-through}
 #kval{display:flex;gap:8px}
 #kval button{flex:1;min-height:56px;font-size:21px;padding:10px 14px}
@@ -110,10 +113,10 @@ body.vanster #choices{flex-direction:row-reverse}
 
 /* ---- Understödet: ett blad som skjuts upp nerifrån medan tiden står stilla ---- */
 #blad{z-index:2;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,12,25,.5);backdrop-filter:blur(3px)}
-#bladinre{width:min(540px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(170deg,#0d3245f7,#041a2cfb 76%);border:1px solid #91cdda5e;border-bottom:none;border-radius:16px 16px 0 0;padding:14px var(--right) var(--bottom) var(--left);box-shadow:0 -12px 50px #0009}
+#bladinre{width:min(540px,100%);max-height:100%;display:flex;flex-direction:column;background:linear-gradient(170deg,#0d3245f7,#041a2cfb 76%);border:1px solid #91cdda5e;border-bottom:none;border-radius:16px 16px 0 0;padding:14px var(--right) var(--bottom) var(--left);box-shadow:0 -12px 50px #0009}
 #bladrubrik{font:700 25px/1.1 Strids,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
 #bladrad{color:var(--mint);font:700 17px/1.25 Brygga,sans-serif;letter-spacing:.02em;margin:5px 0 3px}
-#bladrader{display:grid;gap:7px;margin:9px 0}
+#bladrader{display:grid;grid-auto-rows:max-content;gap:7px;margin:9px 0}
 .rad{width:100%;justify-content:flex-start;text-align:left;gap:12px;min-height:62px;padding:8px 12px 8px 10px;border-radius:10px;border:1px solid #9bd3e24a;border-left:6px solid #6d8796;background:#0b2d40;font:400 16px/1.3 Inter,Arial,sans-serif;letter-spacing:0;color:#d8eaef;position:relative}
 .rad svg{width:28px;height:28px;color:#cfeef5}
 .rad span{display:block;min-width:0}
@@ -126,7 +129,7 @@ body.vanster #choices{flex-direction:row-reverse}
 .rad.nej{opacity:.58;cursor:default}
 .rad.rek{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .rad:disabled:active{transform:none}
-#bladstang{width:100%;min-height:54px}
+#bladstang{flex:none;width:100%;min-height:54px}
 body.vanster .rad{flex-direction:row-reverse;border-left:1px solid #9bd3e24a;border-right:6px solid #6d8796}
 
 /* ---- Rutorna: paus, hjälp och slutrapport ---- */
@@ -216,6 +219,8 @@ body.vanster .rad{flex-direction:row-reverse;border-left:1px solid #9bd3e24a;bor
  #location{font-size:max(16px,3.2vh);letter-spacing:.3em}
  h1{font-size:11.5vh;padding:.05em 0}
  #startActions{flex-direction:row;gap:12px;bottom:var(--bottom)}
+ #sprakval{left:var(--left);right:auto;top:var(--top);bottom:auto}
+ #sprakval .flaggor{display:grid;grid-template-columns:repeat(3,48px);margin:0}
  #resor{gap:6px}.resa{width:48px;height:50px}.resa b{font-size:22px}
  #start{height:50px;min-height:50px;min-width:0;font-size:20px;padding:6px 18px}
  #guide{font-size:18px;padding:3px 8px}

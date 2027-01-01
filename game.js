@@ -53,14 +53,14 @@ function tool(button,id,str){
 }
 function toggleAudio(){
   const yes=sound.toggle(!sound.enabled);
-  tool(ui.audio,yes?'loud':'muted',yes?'Stäng av ljudet':'Slå på ljudet');
+  tool(ui.audio,yes?'loud':'muted',yes?Txt('Stäng av ljudet'):Txt('Slå på ljudet'));
   if(yes)sound.event('ping');
 }
 const canFull=document.fullscreenEnabled||document.webkitFullscreenEnabled;
 ui.expand.hidden=!canFull;
 function fullName(){
   const yes=document.fullscreenElement||document.webkitFullscreenElement;
-  tool(ui.expand,yes?'mini':'full',yes?'Avsluta helskärm':'Helskärm');
+  tool(ui.expand,yes?'mini':'full',yes?Txt('Avsluta helskärm'):Txt('Helskärm'));
 }
 async function toggleFull(){
   const root=document.documentElement;
@@ -96,25 +96,25 @@ function guide(){
   if(screen==='play'||screen==='karta')resumePage=screen;
   screen='guide';playing=false;sound.pause(true);
   const items=[
-    ['touch','Styr med tummen','Håll tummen i vattnet dit du vill åka. Ubåten är tung: den tar fart långsamt och glider länge. Prickarna visar vart den är på väg.'],
-    ['target','Se efter vad det är','Okända fartyg är grå. Gå närmare eller högre upp, så identifieras de. Under språngskiktet är du gömd men nästan blind.'],
-    ['waves','Undvik röd sonar','Dyk under skiktet eller in bakom berget. Faller en sjunkbomb lämnar du den röda cirkeln.'],
-    ['shot','Skjut från rätt läge','I den gula ringen är träffen säker. Längre bort sjunker chansen. Tryck på ett annat fartyg för att byta mål.'],
-    ['radio','Låt andra göra jobbet','Sex torpeder räcker inte till allt. Tryck på Understöd. Sekonden säger vad han tror, men han ser bara det som är identifierat.'],
-    ['map','Kartan','Tiden står stilla när kartan är uppe. Tryck dit du vill och sedan på Gå hit. Hemvärnet ser allt innanför sin ring.']
+    ['touch',Txt('Styr med tummen'),Txt('Håll tummen i vattnet dit du vill åka. Ubåten är tung: den tar fart långsamt och glider länge. Prickarna visar vart den är på väg.')],
+    ['target',Txt('Se efter vad det är'),Txt('Okända fartyg är grå. Gå närmare eller högre upp, så identifieras de. Under språngskiktet är du gömd men nästan blind.')],
+    ['waves',Txt('Undvik röd sonar'),Txt('Dyk under skiktet eller in bakom berget. Faller en sjunkbomb lämnar du den röda cirkeln.')],
+    ['shot',Txt('Skjut från rätt läge'),Txt('I den gula ringen är träffen säker. Längre bort sjunker chansen. Tryck på ett annat fartyg för att byta mål.')],
+    ['radio',Txt('Låt andra göra jobbet'),Txt('Sex torpeder räcker inte till allt. Tryck på Understöd. Sekonden säger vad han tror, men han ser bara det som är identifierat.')],
+    ['map',Txt('Kartan'),Txt('Tiden står stilla när kartan är uppe. Tryck dit du vill och sedan på Gå hit. Hemvärnet ser allt innanför sin ring.')]
   ];
   const entries=items.map(([pic,title,desc])=>'<div class="entry">'+icon(pic)+'<p><b>'+title+'</b><br>'+desc+'</p></div>').join('');
   const hem=guideFran==='home';
-  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>':'')+'<p>Anonym statistik: spelet räknar bara hur långt man kommer och om man trycker på länken till Relationspiloten. Inga kakor, inget namn, inget klockslag.</p>',action(hem?'start':'resume',hem?'Starta uppdrag':'Fortsätt','play','primary'),true,'guide');
+  modal(Txt('Så spelar du'),Txt('{0}<p>Anonym statistik: spelet räknar bara hur långt man kommer och om man trycker på länken till Relationspiloten. Inga kakor, inget namn, inget klockslag.</p>', entries+(matchMedia('(pointer:fine)').matches?Txt('<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>'):'')),action(hem?'start':'resume',hem?Txt('Starta uppdrag'):Txt('Fortsätt'),'play','primary'),true,'guide');
 }
 // ---- Startsidan ----
 function ritaHem(){
   const hogst=Math.max(kampanj.nr,...Object.keys(kampanj.kronor).map(n=>Math.min(5,+n+1)),1);
   ui.resor.innerHTML=RESOR.slice(1).map(r=>{
     const k=kampanj.kronor[r.nr]||0,last=r.nr>hogst;
-    return '<button class="resa'+(r.nr===valdResa?' vald':'')+'" data-nr="'+r.nr+'"'+(last?' disabled':'')+' aria-label="Resa '+r.nr+', '+r.namn+'"><b>'+r.nr+'</b><span>'+r.namn+'</span><i>'+(icon('krona').repeat(k)||'&nbsp;')+'</i></button>';
+    return Txt('<button class="resa{0}" data-nr="{1}"{2} aria-label="Resa {3}, {4}"><b>{5}</b><span>{6}</span><i>{7}</i></button>', r.nr===valdResa?' vald':'', r.nr, last?' disabled':'', r.nr, r.namn, r.nr, r.namn, icon('krona').repeat(k)||'&nbsp;');
   }).join('');
-  set(ui.startText,valdResa===1&&!Object.keys(kampanj.kronor).length?'Starta uppdrag':'Resa '+valdResa+' · '+RESOR[valdResa].namn);
+  set(ui.startText,valdResa===1&&!Object.keys(kampanj.kronor).length?Txt('Starta uppdrag'):Txt('Resa {0} · {1}', valdResa, RESOR[valdResa].namn));
 }
 ui.resor.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){valdResa=+b.dataset.nr;ritaHem()}});
 function main(){
@@ -145,8 +145,8 @@ function visaKarta(){
   karta.resize();uppdateraPanel();karta.rita(resa,kui,clock);
 }
 function styrkerad(){
-  const R=resa,d=R.def,del=[['shot',R.torpeder,R.torpeder===1?'torped':'torpeder']];
-  const ord={hv:'hemvärn',kj:'kustjägare',visby:n=>n===1?'korvett':'korvetter',heli:'helikopter',jas:'JAS-rote'};
+  const R=resa,d=R.def,del=[['shot',R.torpeder,R.torpeder===1?Txt('torped'):Txt('torpeder')]];
+  const ord={hv:Txt('hemvärn'),kj:Txt('kustjägare'),visby:n=>n===1?Txt('korvett'):Txt('korvetter'),heli:Txt('helikopter'),jas:Txt('JAS-rote')};
   for(const k of d.stod){
     const n=k==='hv'?(R.fas==='val'?R.hvAntal:R.bemannade.length):k==='kj'?R.styrkor.kj:k==='jas'?1:R.styrkor[k];
     del.push([STOD[k].bild,n,typeof ord[k]==='function'?ord[k](n):ord[k],k===d.ny&&R.fas==='val',!n]);
@@ -158,14 +158,14 @@ function beskrivVal(v){
   const narmast=(x,y)=>R.bemannade.find(o=>Math.hypot(o.x-x,o.y-y)<SIKT);
   if(v.g){
     const g=v.g,o=narmast(v.x,v.y);
-    let s='Kontakt på väg mot '+g.hamn.namn+', framme om '+(R.sedd(g)?'':'ungefär ')+timeText(R.troddEta(g)-R.tid)+'. ';
-    s+=g.kand?stor(R.beskriv(g)):'Ingen har sett vad det är.';
-    if(R.def.stod.includes('hv'))s+=o?' Hemvärnet på '+o.namn+' når dit.':' Dit når inget hemvärn.';
+    let s=(R.sedd(g)?Txt('Kontakt på väg mot {0}, framme om {1}.',g.hamn.namn,timeText(R.troddEta(g)-R.tid)):Txt('Kontakt på väg mot {0}, framme om ungefär {1}.',g.hamn.namn,timeText(R.troddEta(g)-R.tid)))+' ';
+    s+=g.kand?stor(R.beskriv(g)):Txt('Ingen har sett vad det är.');
+    if(R.def.stod.includes('hv'))s+=' '+(o?Txt('Hemvärnet på {0} når dit.',o.namn):Txt('Dit når inget hemvärn.'));
     return s;
   }
-  if(v.o)return 'Ligg på lur vid '+v.o.namn+'. '+(R.hvLever[v.o.id]?'Hemvärnet där ser allt som går förbi.':'Där finns inget hemvärn.');
+  if(v.o)return Txt('Ligg på lur vid {0}.',v.o.namn)+' '+(R.hvLever[v.o.id]?Txt('Hemvärnet där ser allt som går förbi.'):Txt('Där finns inget hemvärn.'));
   const o=narmast(v.x,v.y);
-  return 'Gå dit och ligg på lur.'+(o?' Hemvärnet på '+o.namn+' ser området.':'');
+  return Txt('Gå dit och ligg på lur.')+(o?' '+Txt('Hemvärnet på {0} ser området.',o.namn):'');
 }
 function senasteRop(){
   const r=resa.rop[resa.rop.length-1];
@@ -175,21 +175,21 @@ function uppdateraPanel(){
   const R=resa;if(!R)return;
   let titel,text,knapp,bild='play';
   if(R.fas==='val'){
-    titel='Resa '+R.nr+' · '+R.def.namn;
-    text=R.def.text+(innerWidth>innerHeight?' Tryck på en ö för att flytta en grupp.':'');
-    knapp='Kör';
+    titel=Txt('Resa {0} · {1}', R.nr, R.def.namn);
+    text=R.def.text+(innerWidth>innerHeight?' '+Txt('Tryck på en ö för att flytta en grupp.'):'');
+    knapp=Txt('Kör');
   }else if(kui.gar){
-    titel=R.fas==='fard'?'På väg':'På lur';
-    text=senasteRop()||(R.fas==='fard'?'Ubåten går mot målet. Tiden går fort på kartan.':'Ubåten ligger stilla och lyssnar. Tryck på kartan för att ge en ny order.');
-    knapp='Stanna';bild='hold';
+    titel=R.fas==='fard'?Txt('På väg'):Txt('På lur');
+    text=senasteRop()||(R.fas==='fard'?Txt('Ubåten går mot målet. Tiden går fort på kartan.'):Txt('Ubåten ligger stilla och lyssnar. Tryck på kartan för att ge en ny order.'));
+    knapp=Txt('Stanna');bild='hold';
   }else{
-    titel='Tiden står stilla';
-    text=(kui.besked?kui.besked+' ':'')+(kui.valt?beskrivVal(kui.valt):R.mote?'Tryck på kartan om du vill lämna det här mötet och gå någon annanstans.':senasteRop()||'Tryck på en kontakt eller en plats på kartan.');
-    knapp=kui.valt?'Gå hit':R.mote?'Tillbaka':'Ligg på lur';
+    titel=Txt('Tiden står stilla');
+    text=(kui.besked?kui.besked+' ':'')+(kui.valt?beskrivVal(kui.valt):R.mote?Txt('Tryck på kartan om du vill lämna det här mötet och gå någon annanstans.'):senasteRop()||Txt('Tryck på en kontakt eller en plats på kartan.'));
+    knapp=kui.valt?Txt('Gå hit'):R.mote?Txt('Tillbaka'):Txt('Ligg på lur');
   }
   set(ui.ktitel,titel);set(ui.ktext,text);set(ui.kgatext,knapp);
   ui.kga.querySelector('use').setAttribute('href','#'+bild);
-  set(ui.ktid,R.fas==='val'?'':'Tid '+timeText(R.tid));
+  set(ui.ktid,R.fas==='val'?'':Txt('Tid {0}', timeText(R.tid)));
   const rad=styrkerad();if(ui.kstyrkor.innerHTML!==rad)ui.kstyrkor.innerHTML=rad;
   hide(ui.ktillbaka,!(R.mote&&!kui.gar&&kui.valt));
 }
@@ -237,7 +237,7 @@ function borjaMote(){
   kartsida.hidden=true;hud.hidden=false;
   renderer.clear();renderer.resize();
   const g=sim.grupp;
-  sim.notify(sim.o?'Kontakt. Hemvärnet på '+sim.o.namn+' ser gruppen.':'Kontakt rakt fram.',2.6);
+  sim.notify(sim.o?Txt('Kontakt. Hemvärnet på {0} ser gruppen.', sim.o.namn):Txt('Kontakt rakt fram.'),2.6);
   sound.event('enemy');vib(25);steg('mote');
   renderer.frame(sim,null,0,null);updateHUD();
 }
@@ -257,15 +257,15 @@ function moteSlut(){
   if(['sunk','crush','civil','egen'].includes(fin)){resa.fel=fin;finish();return}
   resa.lamna();sim=null;
   if(resa.slut){finish();return}
-  kui.besked={rensat:'Gruppen är utslagen.',tomt:'Inga fiender där.',framme:'Resten av gruppen har nått '+g.hamn.namn+'.'}[fin]||'';
+  kui.besked={rensat:Txt('Gruppen är utslagen.'),tomt:Txt('Inga fiender där.'),framme:Txt('Resten av gruppen har nått {0}.', g.hamn.namn)}[fin]||'';
   const f=resa.forslag();kui.valt=f||null;kui.gar=false;
   visaKarta();
 }
 function visaPaus(){
   screen='pause';
   const r=resa.resultat();
-  modal('Pausat','<p>Resa '+resa.nr+' · '+resa.def.namn+'. Du har hejdat '+r.hejdade+' av '+r.fiender+' fientliga fartyg och har '+resa.torpeder+(resa.torpeder===1?' torped':' torpeder')+' kvar.</p>',
-    action('resume','Fortsätt','play','primary')+action('help','Så spelar du','info')+action('hand',vanster?'Knappar för högerhänta':'Knappar för vänsterhänta',null)+action('restart','Börja om resan','again','quiet')+action('menu','Till startskärmen',null,'quiet'),true);
+  modal(Txt('Pausat'),'<p>'+(resa.torpeder===1?Txt('Resa {0} · {1}. Du har hejdat {2} av {3} fientliga fartyg och har 1 torped kvar.',resa.nr,resa.def.namn,r.hejdade,r.fiender):Txt('Resa {0} · {1}. Du har hejdat {2} av {3} fientliga fartyg och har {4} torpeder kvar.',resa.nr,resa.def.namn,r.hejdade,r.fiender,resa.torpeder))+'</p>',
+    action('resume',Txt('Fortsätt'),'play','primary')+action('help',Txt('Så spelar du'),'info')+action('hand',vanster?Txt('Knappar för högerhänta'):Txt('Knappar för vänsterhänta'),null)+action('restart',Txt('Börja om resan'),'again','quiet')+action('menu',Txt('Till startskärmen'),null,'quiet'),true);
 }
 function pause(){
   if(!resa||!['play','karta','blad'].includes(screen))return;
@@ -290,29 +290,29 @@ function finish(){
   let heading,intro;
   const rad=(t,klass='')=>'<li class="'+klass+'">'+t+'</li>';
   if(R.fel){
-    heading={sunk:'Skrovet gav vika',crush:'Krossad av trycket',civil:'Fel båt',egen:'Fel båt'}[R.fel];
-    intro={sunk:'En sjunkbomb slog ut ubåten. Sök skydd under skiktet, och lämna den röda cirkeln när du blivit upptäckt.',
-      crush:'Du gick för djupt. Skrovet börjar ta stryk under 170 meter.',
-      civil:'Du sänkte ett civilt fartyg som aldrig blev identifierat. Resan avbryts, och du har en del att förklara.',
-      egen:'Du sänkte ett av våra egna fartyg. Resan avbryts, och du har en del att förklara.'}[R.fel];
+    heading={sunk:Txt('Skrovet gav vika'),crush:Txt('Krossad av trycket'),civil:Txt('Fel båt'),egen:Txt('Fel båt')}[R.fel];
+    intro={sunk:Txt('En sjunkbomb slog ut ubåten. Sök skydd under skiktet, och lämna den röda cirkeln när du blivit upptäckt.'),
+      crush:Txt('Du gick för djupt. Skrovet börjar ta stryk under 170 meter.'),
+      civil:Txt('Du sänkte ett civilt fartyg som aldrig blev identifierat. Resan avbryts, och du har en del att förklara.'),
+      egen:Txt('Du sänkte ett av våra egna fartyg. Resan avbryts, och du har en del att förklara.')}[R.fel];
   }else if(r.klarad){
-    heading=r.kronor===3?'Fullträff':r.framme?'Uppdraget löst':'Kusten höll';
-    intro=r.framme?'De flesta hejdades, men '+(r.framme===1?'ett fartyg':r.framme+' fartyg')+' nådde hamn.':'Inget fientligt fartyg nådde Gotland.';
+    heading=r.kronor===3?Txt('Fullträff'):r.framme?Txt('Uppdraget löst'):Txt('Kusten höll');
+    intro=r.framme===1?Txt('De flesta hejdades, men ett fartyg nådde hamn.'):r.framme?Txt('De flesta hejdades, men {0} fartyg nådde hamn.',r.framme):Txt('Inget fientligt fartyg nådde Gotland.');
   }else{
-    heading='Kusten föll';
-    intro=r.framme+' av '+r.fiender+' fartyg nådde hamn. Det är för många.';
+    heading=Txt('Kusten föll');
+    intro=Txt('{0} av {1} fartyg nådde hamn. Det är för många.', r.framme, r.fiender);
   }
-  const kronor='<div class="kronor" aria-label="'+r.kronor+' av 3 kronor">'+[1,2,3].map(i=>'<span class="'+(i<=r.kronor?'pa':'')+'" style="animation-delay:'+(.25+i*.28)+'s">'+icon('krona')+'</span>').join('')+'</div>';
+  const kronor='<div class="kronor" aria-label="'+Txt('{0} av 3 kronor',r.kronor)+'">'+[1,2,3].map(i=>'<span class="'+(i<=r.kronor?'pa':'')+'" style="animation-delay:'+(.25+i*.28)+'s">'+icon('krona')+'</span>').join('')+'</div>';
   const lista=[];
-  const delar=[];if(r.sankta)delar.push(r.sankta+(r.sankta===1?' sänkt':' sänkta'));if(r.bordade)delar.push(r.bordade+(r.bordade===1?' bordad':' bordade'));if(r.stoppade)delar.push(r.stoppade+(r.stoppade===1?' stoppad':' stoppade'));
-  lista.push(rad('<b>'+r.hejdade+' av '+r.fiender+'</b> fartyg hejdade'+(R.fel?' när resan bröts':delar.length?' ('+delar.join(', ')+')':'')));
-  if(r.fangar)lista.push(rad('<b>'+r.fangar+'</b> fångar','bra'));
-  if(r.framme&&!R.fel)lista.push(rad('<b>'+r.framme+'</b> nådde hamn','illa'));
-  lista.push(rad('<b>'+r.torpeder+'</b> '+(r.torpeder===1?'torped':'torpeder')+' kvar'));
-  if(r.forluster.length)for(const f of r.forluster)lista.push(rad('Förlorad: '+f,'illa'));
-  else if(!R.fel)lista.push(rad('Inga egna förluster','bra'));
+  const delar=[];if(r.sankta)delar.push(r.sankta===1?Txt('1 sänkt'):Txt('{0} sänkta',r.sankta));if(r.bordade)delar.push(r.bordade===1?Txt('1 bordad'):Txt('{0} bordade',r.bordade));if(r.stoppade)delar.push(r.stoppade===1?Txt('1 stoppad'):Txt('{0} stoppade',r.stoppade));
+  lista.push(rad(R.fel?Txt('<b>{0} av {1}</b> fartyg hejdade när resan bröts',r.hejdade,r.fiender):Txt('<b>{0} av {1}</b> fartyg hejdade',r.hejdade,r.fiender)+(delar.length?' ('+delar.join(', ')+')':'')));
+  if(r.fangar)lista.push(rad(Txt('<b>{0}</b> fångar',r.fangar),'bra'));
+  if(r.framme&&!R.fel)lista.push(rad(Txt('<b>{0}</b> nådde hamn',r.framme),'illa'));
+  lista.push(rad(r.torpeder===1?Txt('<b>1</b> torped kvar'):Txt('<b>{0}</b> torpeder kvar',r.torpeder)));
+  if(r.forluster.length)for(const f of r.forluster)lista.push(rad(Txt('Förlorad: {0}', f),'illa'));
+  else if(!R.fel)lista.push(rad(Txt('Inga egna förluster'),'bra'));
   // Det sista man får veta är vad flygets frånvaro kostade.
-  for(const n of r.norrland)lista.push(rad('Medan JAS-planen var hos dig förstördes '+n+'.','illa sist'));
+  for(const n of r.norrland)lista.push(rad(Txt('Medan JAS-planen var hos dig förstördes {0}.', n),'illa sist'));
   const body='<p>'+intro+'</p><ul class="rapport">'+lista.map((l,i)=>l.replace('<li class="','<li style="animation-delay:'+(.9+i*.32+(l.includes('sist')?.8:0))+'s" class="')).join('')+'</ul>';
   let actions;
   if(r.klarad){
@@ -321,19 +321,19 @@ function finish(){
     if(nr<5){kampanj.nr=nr+1;kampanj.styrkor={...R.styrkor}}
     else{kampanj.nr=1;kampanj.styrkor=NYA_STYRKOR()}
     sparaKampanj();
-    actions=nr<5?action('next','Nästa resa · '+RESOR[nr+1].namn,'play','primary')+action('again','Spela om','again','quiet halv'):action('menu','Till startskärmen','play','primary')+action('again','Spela om','again','quiet halv');
+    actions=nr<5?action('next',Txt('Nästa resa · {0}', RESOR[nr+1].namn),'play','primary')+action('again',Txt('Spela om'),'again','quiet halv'):action('menu',Txt('Till startskärmen'),'play','primary')+action('again',Txt('Spela om'),'again','quiet halv');
     sound.event('win');
-  }else actions=action('again','Försök igen','again','primary');
-  if(!(r.klarad&&nr===5))actions+=action('menu','Startskärmen',null,'quiet halv');
+  }else actions=action('again',Txt('Försök igen'),'again','primary');
+  if(!(r.klarad&&nr===5))actions+=action('menu',Txt('Startskärmen'),null,'quiet halv');
   kartsida.hidden=true;hud.hidden=true;
   modal(heading,body,actions,false,'slut',R.fel?'':kronor);
   // Raderna kommer en i taget. Rutan följer med ner, så att den sista raden syns när den kommer.
   const kropp=el('panelContent').querySelector('.kropp'),antal=lista.length;
   // Betyget på spelet ligger sist i rutan, under rapporten, tills man har svarat en gång.
-  const rapport=kropp.querySelector('.rapport'),betyg=window.Betyg&&Betyg.ruta({spel:'ua',rubrik:'Sekonden undrar: vad ger du spelet?',nyckel:'ua.betyg'});
+  const rapport=kropp.querySelector('.rapport'),betyg=window.Betyg&&Betyg.ruta({spel:'ua',rubrik:Txt('Sekonden undrar: vad ger du spelet?'),nyckel:'ua.betyg'});
   if(betyg)kropp.append(betyg);
   // Rutan om Relationspiloten: bara när uppdraget är löst och ingen gick förlorad.
-  if(r.klarad&&!r.forluster.length&&!r.norrland.length&&window.RpRuta)kropp.append(RpRuta({text:'Alla ombord kom hem. Hur är du att ha ombord annars?',steg,knapp:'secondary',lugn:'quiet'}));
+  if(r.klarad&&!r.forluster.length&&!r.norrland.length&&window.RpRuta)kropp.append(RpRuta({text:Txt('Alla ombord kom hem. Hur är du att ha ombord annars?'),steg,knapp:'secondary',lugn:'quiet'}));
   for(let i=2;i<=antal;i++)setTimeout(()=>{if(screen==='result'&&kropp.isConnected){const li=rapport.children[i-1];kropp.scrollTo({top:Math.max(kropp.scrollTop,li.offsetTop+li.offsetHeight-kropp.offsetTop-kropp.clientHeight),behavior:'smooth'})}},(1.0+i*.32+(i===antal&&r.norrland.length?.8:0))*1000);
 }
 el('panelContent').addEventListener('click',e=>{
@@ -341,18 +341,18 @@ el('panelContent').addEventListener('click',e=>{
   if(!id||sparrad())return;
   const commands={menu:main,start:()=>startResa(valdResa),again:()=>startResa(resa.nr,resa.start),next:()=>{valdResa=kampanj.nr;startResa(kampanj.nr)},resume,help:guide,
     hand:()=>{vanster=!vanster;save('vanster',vanster?'1':'0');document.body.classList.toggle('vanster',vanster);resume()},
-    restart:()=>{screen='confirm';modal('Börja om?','<p>Du lämnar den här resan och börjar om den från kartan.</p>',action('again','Börja om','again','primary')+action('resume','Fortsätt spela',null))}};
+    restart:()=>{screen='confirm';modal(Txt('Börja om?'),Txt('<p>Du lämnar den här resan och börjar om den från kartan.</p>'),action('again',Txt('Börja om'),'again','primary')+action('resume',Txt('Fortsätt spela'),null))}};
   commands[id]?.();
 });
 ui.start.onclick=()=>startResa(valdResa);ui.guide.onclick=guide;el('dismiss').onclick=close;ui.pause.onclick=pause;
 // ---- Understödet ----
-const antalText={hv:R=>sim.o?(R.hvSkott[sim.o.id]||0)+' pansarskott':'',kj:R=>R.kvar('kj')+(R.kvar('kj')===1?' pluton':' plutoner'),visby:R=>R.styrkor.visby+(R.styrkor.visby===1?' korvett':' korvetter'),heli:()=>'',jas:()=>''};
+const antalText={hv:R=>sim.o?Txt('{0} pansarskott',R.hvSkott[sim.o.id]||0):'',kj:R=>R.kvar('kj')===1?Txt('1 pluton'):Txt('{0} plutoner',R.kvar('kj')),visby:R=>R.styrkor.visby===1?Txt('1 korvett'):Txt('{0} korvetter',R.styrkor.visby),heli:()=>'',jas:()=>''};
 function oppnaBlad(){
   if(!playing||!sim||sim.film||!sim.target)return;
   playing=false;screen='blad';clearControls();sparra();sound.event('klick');
   const s=sim.target,r=rad(sim);
-  set(ui.bladrubrik,'Mål: '+(s.known?s.T.namn:'okänd kontakt'));
-  set(ui.bladrad,'Sekonden: '+r.text);
+  set(ui.bladrubrik,s.known?Txt('Mål: {0}',s.T.namn):Txt('Mål: okänd kontakt'));
+  set(ui.bladrad,Txt('Sekonden: {0}', r.text));
   ui.bladrader.innerHTML=resa.def.stod.map(kind=>{
     const k=kanStod(kind,sim),b=k.ok||k.djup?bedom(kind,sim):null;
     const niva=k.ok?b.niva:'nej',text=k.ok?b.text:k.djup?k.skal:k.skal;
@@ -457,7 +457,7 @@ function updateHUD(){
   const kanStodja=!f&&s&&s.known&&s.T.fiende&&R.def.stod.length>0;
   hide(ui.stod,!kanStodja);hide(ui.kartknapp,f);
   if(f){
-    const status=f.kind==='torpedo'?'Torped i vattnet':{hv:'Hemvärnet öppnar eld',kj:'Stridsbåten går in',visby:'Visby öppnar eld',heli:'Helikoptern är på väg',jas:'JAS på väg',hamnd:'Fienden svarar'}[f.kind];
+    const status=f.kind==='torpedo'?Txt('Torped i vattnet'):{hv:Txt('Hemvärnet öppnar eld'),kj:Txt('Stridsbåten går in'),visby:Txt('Visby öppnar eld'),heli:Txt('Helikoptern är på väg'),jas:Txt('JAS på väg'),hamnd:Txt('Fienden svarar')}[f.kind];
     set(ui.orders,f.impact?'':status||'');return;
   }
   set(ui.meters,Math.round(g.p.y)+' m');set(ui.ammo,String(g.ammo));
@@ -465,15 +465,15 @@ function updateHUD(){
   for(let i=0;i<6;i++)cartridge[i].classList.toggle('spent',i>=g.ammo);
   for(let i=0;i<3;i++)plates[i].classList.toggle('spent',i>=g.hp);
   const kvar=g.grupp.eta-R.tid;
-  set(ui.goals,g.grupp.fiende||!g.ships.every(x=>x.known)?g.grupp.hamn.namn+' om '+timeText(kvar):'Ingen fiende');
+  set(ui.goals,g.grupp.fiende||!g.ships.every(x=>x.known)?Txt('{0} om {1}',g.grupp.hamn.namn,timeText(kvar)):Txt('Ingen fiende'));
   ui.progress.classList.toggle('brattom',kvar<30);
   let warn='',val=0;
   if(g.danger){
-    val=g.stress;warn='Stig!  ·  Skrovtryck '+Math.ceil(val*100)+' %';
+    val=g.stress;warn=Txt('Stig!  ·  Skrovtryck {0} %', Math.ceil(val*100));
   }else if(g.charge){
-    val=1-g.charge.t/Mote.BOMBTID;warn=delta(g.charge,g.p)<44?'Sjunkbomb! Lämna cirkeln':'Utanför riskområdet';
+    val=1-g.charge.t/Mote.BOMBTID;warn=delta(g.charge,g.p)<44?Txt('Sjunkbomb! Lämna cirkeln'):Txt('Utanför riskområdet');
   }else if(g.exposure>.02){
-    val=g.exposure;warn=g.inBeam?'Sonarn ser dig  ·  Sök skydd':g.sedd?'Periskopet syns  ·  Gå djupare':'Du skakar av dig förföljaren';
+    val=g.exposure;warn=g.inBeam?Txt('Sonarn ser dig  ·  Sök skydd'):g.sedd?Txt('Periskopet syns  ·  Gå djupare'):Txt('Du skakar av dig förföljaren');
   }
   if(warn){
     hide(ui.alert,false);set(alertText,warn);dangerBar.style.width=(val*100)+'%';
@@ -481,24 +481,24 @@ function updateHUD(){
   const r=rad(g);
   if(kanSkjuta){
     const p=Math.round(g.chans*100);
-    set(ui.shootText,(s.known?'Avfyra':'Skjut okänd')+' · '+p+' %');
+    set(ui.shootText,(s.known?Txt('Avfyra'):Txt('Skjut okänd'))+' · '+p+' %');
     ui.shoot.classList.toggle('osaker',!s.known);ui.shoot.classList.toggle('klar',g.iRing);
   }
   ui.stod.classList.toggle('rek',!!(kanStodja&&r.kind));
   let msg='';
   const active=!!pointer||keys.size>0;
-  if(!g.moved&&!active&&g.bannerTime<=0)msg='Håll tummen i vattnet dit du vill styra.';
-  else if(g.danger)msg='Styr uppåt för att minska trycket.';
-  else if(g.charge)msg='Undvik den röda cirkeln.';
+  if(!g.moved&&!active&&g.bannerTime<=0)msg=Txt('Håll tummen i vattnet dit du vill styra.');
+  else if(g.danger)msg=Txt('Styr uppåt för att minska trycket.');
+  else if(g.charge)msg=Txt('Undvik den röda cirkeln.');
   else if(g.bannerTime>0)msg=g.banner;
-  else if(!s)msg=g.fiender.length?'':'Här finns inget mer att göra.';
-  else if(g.iRing&&g.ammo>0)msg=(s.known?s.T.namn:'Okänd kontakt')+'  ·  '+(s.T.snabb?'Skjutklar, men den är snabb.':'Skjutklar. Säker träff.');
-  else if(g.slow<.8&&g.ammo>0)msg='Tiden saktar in. Styr in i ringen.';
-  else if(g.inBeam&&g.exposure>.24)msg='Dyk under det röda fältet.';
-  else if(g.sedd&&g.exposure>.24)msg='De ser periskopet. Gå djupare.';
-  else if(clearance(g.p.x)-g.p.y<4&&active)msg='Stig för att komma förbi klippan.';
-  else if(!s.known)msg=g.stealth?'Här nere hör vi nästan inget. Stig för att se vad det är.':s.scan>0?'Sekonden analyserar kontakten …':Math.abs(s.x-g.p.x)>330?'Okänd kontakt '+(s.x>g.p.x?'åt höger':'åt vänster')+'. Gå närmare.':'Gå närmare eller högre upp för att se vad det är.';
-  else msg='Sekonden: '+r.text+(r.kind&&r.djup?' Stig över skiktet för radio.':'');
+  else if(!s)msg=g.fiender.length?'':Txt('Här finns inget mer att göra.');
+  else if(g.iRing&&g.ammo>0)msg=(s.known?s.T.namn:Txt('Okänd kontakt'))+'  ·  '+(s.T.snabb?Txt('Skjutklar, men den är snabb.'):Txt('Skjutklar. Säker träff.'));
+  else if(g.slow<.8&&g.ammo>0)msg=Txt('Tiden saktar in. Styr in i ringen.');
+  else if(g.inBeam&&g.exposure>.24)msg=Txt('Dyk under det röda fältet.');
+  else if(g.sedd&&g.exposure>.24)msg=Txt('De ser periskopet. Gå djupare.');
+  else if(clearance(g.p.x)-g.p.y<4&&active)msg=Txt('Stig för att komma förbi klippan.');
+  else if(!s.known)msg=g.stealth?Txt('Här nere hör vi nästan inget. Stig för att se vad det är.'):s.scan>0?Txt('Sekonden analyserar kontakten …'):Math.abs(s.x-g.p.x)>330?(s.x>g.p.x?Txt('Okänd kontakt åt höger. Gå närmare.'):Txt('Okänd kontakt åt vänster. Gå närmare.')):Txt('Gå närmare eller högre upp för att se vad det är.');
+  else msg=Txt('Sekonden: {0}',r.text)+(r.kind&&r.djup?' '+Txt('Stig över skiktet för radio.'):'');
   set(ui.orders,msg);
 }
 // ---- Huvudslingan ----
@@ -511,7 +511,7 @@ function stegaKarta(dt){
   const h=resa.steg(dt*TIDSFART);
   if(h==='mote')borjaMote();
   else if(h==='slut')finish();
-  else if(h==='framme'){kui.gar=false;kui.besked='En grupp har nått '+resa.sist.g.hamn.namn+'.';const f=resa.forslag();kui.valt=f||null;resa.mal=null;resa.fas='karta';vib(60)}
+  else if(h==='framme'){kui.gar=false;kui.besked=Txt('En grupp har nått {0}.', resa.sist.g.hamn.namn);const f=resa.forslag();kui.valt=f||null;resa.mal=null;resa.fas='karta';vib(60)}
 }
 function draw(now){
   const dt=clamp((now-previous)/1000,0,.22);

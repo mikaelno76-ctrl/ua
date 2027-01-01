@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Reglerna
-        run: node test/regler.js
+        run: node test/regler.js && node test/sprak.js
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -28,3 +28,4 @@ jobs:
         run: |
           cd test
           for s in "360 640" "375 553" "412 915" "667 331" "915 412"; do python3 mobilkoll.py $s; done
+          for l in en-GB fr-FR es-ES it-IT; do echo "== $l"; SPRAK=$l python3 mobilkoll.py 360 640; SPRAK=$l python3 mobilkoll.py 667 331; done

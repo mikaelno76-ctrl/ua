@@ -33,13 +33,13 @@
     window.RpRuta = function (o) {
         if (!document.getElementById('rp-stil')) { var st = el('style', '', CSS); st.id = 'rp-stil'; document.head.appendChild(st); }
         var steg = o.steg || function () {}, ruta = el('div', 'rp'), rad = el('div', 'rp-knappar');
-        var till = el('a', o.knapp, 'Prova Relationspiloten'), kop = el('button', o.lugn, 'Kopiera länken'), svar = el('p', 'rp-svar');
+        var till = el('a', o.knapp, Txt('Prova Relationspiloten')), kop = el('button', o.lugn, Txt('Kopiera länken')), svar = el('p', 'rp-svar');
         till.href = ADRESS; till.target = '_blank'; till.rel = 'noopener'; kop.type = 'button'; svar.setAttribute('role', 'status');
         till.addEventListener('click', function () { steg('rp_oppnade'); });
         kop.addEventListener('click', function () {
             steg('rp_kopierade');
             kopiera().then(function (ok) {
-                svar.textContent = ok ? 'Länken är kopierad. Klistra in den var du vill.' : 'Det gick inte att kopiera. Adressen är ' + KORT;
+                svar.textContent = ok ? Txt('Länken är kopierad. Klistra in den var du vill.') : Txt('Det gick inte att kopiera. Adressen är {0}', KORT);
                 setTimeout(function () { svar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30);
             });
         });
@@ -48,7 +48,7 @@
         ruta.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
         rad.appendChild(till); rad.appendChild(kop);
         ruta.appendChild(el('p', 'rp-fraga', o.text)); ruta.appendChild(rad);
-        ruta.appendChild(el('p', 'rp-om', 'Ett rollspel på åtta minuter, från 18 år. Också gjort av din chaufför.')); ruta.appendChild(svar);
+        ruta.appendChild(el('p', 'rp-om', Txt('Ett rollspel på åtta minuter, från 18 år. Också gjort av din chaufför.'))); ruta.appendChild(svar);
         // Räknas som sedd först när knappen syns på skärmen, inte bara för att den finns längre ner på sidan.
         if (window.IntersectionObserver) {
             var syn = new IntersectionObserver(function (r) { if (r.some(function (x) { return x.isIntersecting; })) { syn.disconnect(); steg('rp_visad'); } }, { threshold: .6 });

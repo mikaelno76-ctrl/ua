@@ -18,6 +18,8 @@ Det här gäller Claude, ChatGPT, Gemini och människor.
 | `sound.js` | Ljudet |
 | `game.js` | Skärmarna, knapparna och tummen |
 | `tratt.js` | Anonym statistik till adminappen: hur långt ett besök kommer. Stegen måste finnas i Supabase (`spel_private.trattsteg`) |
+| `sprak.js` | Språkmotorn: väljer språk, flaggorna på startskärmen och `Txt('svensk text {0}', värde)` |
+| `sprak_texter.js` | All text på svenska, engelska, franska, spanska och italienska, en rad per text |
 | `betyg.js` | Stjärnbetyget under slutrapporten |
 | `relationspiloten.js` | Rutan om Relationspiloten, sist i slutrapporten. Visas bara när uppdraget är löst utan förluster. Reglerna står överst i filen |
 | `style.css` | Utseendet och layouten för stående, liggande och låga skärmar |
@@ -26,9 +28,11 @@ Det här gäller Claude, ChatGPT, Gemini och människor.
 
 ```
 node test/regler.js
+node test/sprak.js
 cd test
 python3 fingrar.py 390 844 && python3 fingrar.py 375 553 && python3 fingrar.py 667 331
 python3 mobilkoll.py 360 640 && python3 mobilkoll.py 667 331
+SPRAK=fr-FR python3 mobilkoll.py 360 640   # franskan är längst; ta den när text ändrats
 ```
 
 Alla ska sluta med att allt gick bra, och `mobilkoll.py` med 0 fynd. De körs också av sig själva på GitHub.
@@ -41,3 +45,7 @@ Alla ska sluta med att allt gick bra, och `mobilkoll.py` med 0 fynd. De körs oc
 - **Ett försvarsslag i taget.** Varje resa lägger till ett nytt.
 - **Kort resa.** En resa ska ta ungefär tre minuter, och spelaren ska styra inom tio sekunder från start.
 - Tiden står stilla när kartan eller understödet är uppe.
+
+## Språken
+
+Spelet finns på svenska, engelska, franska, spanska och italienska. Svenskan står kvar i koden och är nyckeln: skriv `Txt('Resa {0}', nr)`, aldrig bara `'Resa '+nr`, och lägg en rad med alla fem språken i `sprak_texter.js`. Ändras en svensk text måste raden i tabellen ändras likadant. `node test/sprak.js` säger till om något saknas. Spelaren väljer med flaggorna på startskärmen; första gången följer spelet telefonens språk. `?lang=fr` i adressen tvingar fram ett språk. Valet sparas som `spel_sprak` och delas med Paraguay 1864 och Brickan på Grand, som har samma `sprak.js`.

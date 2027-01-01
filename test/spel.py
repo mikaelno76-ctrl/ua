@@ -7,11 +7,11 @@ ROT = pathlib.Path(__file__).resolve().parent.parent
 CHROME = os.environ.get('CHROME') or next((c for c in ('/usr/bin/google-chrome', '/usr/bin/chromium') if os.path.exists(c)), None)
 
 
-def spel(w=390, h=844, test=True, dpr=1, adress=None):
-    """Med test=True står spelets klocka stilla och drivs för hand med UA.step(), och slumpen är alltid densamma."""
+def spel(w=390, h=844, test=True, dpr=1, adress=None, sprak=os.environ.get('SPRAK', 'sv-SE')):
+    """Språket väljs med miljövariabeln SPRAK, till exempel SPRAK=fr-FR. Med test=True står spelets klocka stilla och drivs för hand med UA.step(), och slumpen är alltid densamma."""
     p = sync_playwright().start()
     b = p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files', '--disable-background-networking', '--disable-component-update', '--disable-sync'])
-    pg = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=dpr).new_page()
+    pg = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=dpr, locale=sprak).new_page()
     pg.on('pageerror', lambda e: print('ERR', str(e)[:900]))
     pg.on('console', lambda m: print('LOG', m.text[:500]) if m.type == 'error' and 'ERR_' not in m.text else None)
     pg.add_init_script(("window.UA_TEST=1;" if test else "") + "let __s=7;Math.random=()=>{__s=(__s*16807)%2147483647;return __s/2147483647};try{localStorage.clear()}catch(e){}")
