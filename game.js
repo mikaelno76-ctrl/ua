@@ -105,7 +105,7 @@ function guide(){
   ];
   const entries=items.map(([pic,title,desc])=>'<div class="entry">'+icon(pic)+'<p><b>'+title+'</b><br>'+desc+'</p></div>').join('');
   const hem=guideFran==='home';
-  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>':'')+'<p>Anonym statistik: spelet räknar bara hur långt man kommer. Inga kakor, inget namn, inget klockslag.</p>',action(hem?'start':'resume',hem?'Starta uppdrag':'Fortsätt','play','primary'),true,'guide');
+  modal('Så spelar du',entries+(matchMedia('(pointer:fine)').matches?'<p class="hint">WASD eller piltangenter styr. Mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.</p>':'')+'<p>Anonym statistik: spelet räknar bara hur långt man kommer och om man trycker på länken till Relationspiloten. Inga kakor, inget namn, inget klockslag.</p>',action(hem?'start':'resume',hem?'Starta uppdrag':'Fortsätt','play','primary'),true,'guide');
 }
 // ---- Startsidan ----
 function ritaHem(){
@@ -332,6 +332,8 @@ function finish(){
   // Betyget på spelet ligger sist i rutan, under rapporten, tills man har svarat en gång.
   const rapport=kropp.querySelector('.rapport'),betyg=window.Betyg&&Betyg.ruta({spel:'ua',rubrik:'Sekonden undrar: vad ger du spelet?',nyckel:'ua.betyg'});
   if(betyg)kropp.append(betyg);
+  // Rutan om Relationspiloten: bara när uppdraget är löst och ingen gick förlorad.
+  if(r.klarad&&!r.forluster.length&&!r.norrland.length&&window.RpRuta)kropp.append(RpRuta({text:'Alla ombord kom hem. Hur är du att ha ombord annars?',steg,knapp:'secondary',lugn:'quiet'}));
   for(let i=2;i<=antal;i++)setTimeout(()=>{if(screen==='result'&&kropp.isConnected){const li=rapport.children[i-1];kropp.scrollTo({top:Math.max(kropp.scrollTop,li.offsetTop+li.offsetHeight-kropp.offsetTop-kropp.clientHeight),behavior:'smooth'})}},(1.0+i*.32+(i===antal&&r.norrland.length?.8:0))*1000);
 }
 el('panelContent').addEventListener('click',e=>{

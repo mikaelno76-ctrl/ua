@@ -19,6 +19,7 @@ Det här gäller Claude, ChatGPT, Gemini och människor.
 | `game.js` | Skärmarna, knapparna och tummen |
 | `tratt.js` | Anonym statistik till adminappen: hur långt ett besök kommer. Stegen måste finnas i Supabase (`spel_private.trattsteg`) |
 | `betyg.js` | Stjärnbetyget under slutrapporten |
+| `relationspiloten.js` | Rutan om Relationspiloten, sist i slutrapporten. Visas bara när uppdraget är löst utan förluster. Reglerna står överst i filen |
 | `style.css` | Utseendet och layouten för stående, liggande och låga skärmar |
 
 ## Kör proven efter varje ändring
