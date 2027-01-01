@@ -70,6 +70,7 @@
     window.Sprak = {
         kod: kod, koder: KODER, saknas: saknas,
         texter: function (rader) { if (nr) for (var i = 0; i < rader.length; i++) if (rader[i][nr] !== undefined) D.set(rader[i][0], rader[i][nr]); },
+        alla: function () { return Array.from(D); },        // [svenska, översatt] för varje text; pm hittar sina röster med den
         sida: function (rot) {
             if (!nr) return;
             var w = document.createTreeWalker(rot, NodeFilter.SHOW_TEXT), n, L = [];
