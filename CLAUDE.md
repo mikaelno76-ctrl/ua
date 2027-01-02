@@ -71,7 +71,7 @@ Det här ska vara kvar:
 - **Ett barn som inte kan läsa ska kunna leka själv.** Allt viktigt är en bild, och allt som står sägs också av kapten Mås.
 - **Det stora trycket gör alltid något.** Varje djur svarar på bubblan på sitt eget sätt.
 - **Inga annonser, inget betyg, ingen statistik och inga länkar ut** i barnläget. Djurboken sparas bara i telefonen (`ua_barn_v1`).
-- **Faktan ska vara sann.** Ändras en mening måste rösten göras om (`verktyg/barn/rost.py`), annars säger den något annat än det som står.
+- **Faktan ska vara sann.** Ändras en mening måste rösten göras om, annars säger den något annat än det som står. Så här: `verktyg/barn/LAS.md`, sista stycket.
 
 ## Språken
 

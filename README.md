@@ -22,7 +22,7 @@ Tryck på **Barn** överst på startsidan. Då byts stridsubåten mot en knubbig
 
 ![Kapten Mås vid korallön](barn/delning.jpg)
 
-Rösten är gjord av ett talprogram, Supertonic 3. Djuren, öarna, ljuden och musiken är gjorda för spelet.
+Kapten Mås är inläst med Googles Gemini (rösten Puck) i appen AI Voice Studio. Djuren, öarna, ljuden och musiken är gjorda för spelet.
 
 ## Resorna
 

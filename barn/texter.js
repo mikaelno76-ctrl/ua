@@ -1,5 +1,5 @@
 // Barnlägets ord på fem språk: svenska, engelska, franska, spanska, italienska.
-// Innehållet mellan klamrarna är ren JSON, för verktyg/barn/rost.py läser samma fil när rösten görs.
+// Innehållet mellan klamrarna är ren JSON, för verktyget som skriver röstmanuset läser samma fil (se verktyg/barn/LAS.md).
 //   n_…  djurets namn (står i rutan och i boken)
 //   d_…  det kapten Mås säger om djuret      r_…  annat som han säger      u_…  knappar (syns eller läses av skärmläsare)
 const ORD={

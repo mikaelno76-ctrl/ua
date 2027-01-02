@@ -6,7 +6,7 @@
      Ljud.sag('d_torsk')   kapten Mås talar. Löftet blir klart när han har talat till punkt. Ljud.mun() är hur öppen näbben är */
 'use strict';
 const Ljud=(()=>{
-  const SR=22050,TAU=Math.PI*2;let ac=null,ut,mus,rost,matare,matt,cache={},av=false,nu=null,varld='',brus=null,nr=0,roster={};
+  const SR=22050,TAU=Math.PI*2,NIVA=.6,UNDER=.16;let ac=null,ut,mus,rost,rut,sank,slapp=0,matare,matt,cache={},av=false,nu=null,varld='',brus=null,nr=0,roster={};
   try{av=localStorage.getItem('ua_barn_tyst')==='1'}catch(e){}
   const slump=n=>{let s=n>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
   const hz=m=>440*Math.pow(2,(m-69)/12);
@@ -63,7 +63,9 @@ const Ljud=(()=>{
   const BLUPP=m=>glid(.34,t=>hz(m)*(1+.55*Math.exp(-t*34)),t=>Math.min(1,t/.006)*Math.exp(-t*9),.18);
   function start(){
     if(ac){if(ac.state!=='running')ac.resume();return}const K=window.AudioContext||window.webkitAudioContext;if(!K)return;ac=new K();
-    ut=ac.createGain();ut.gain.value=av?0:1;const k=ac.createDynamicsCompressor();ut.connect(k);k.connect(ac.destination);mus=ac.createGain();mus.gain.value=.55;mus.connect(ut);rost=ac.createGain();rost.gain.value=1.15;matare=ac.createAnalyser();matare.fftSize=512;matt=new Uint8Array(512);rost.connect(matare);rost.connect(ut);
+    ut=ac.createGain();ut.gain.value=av?0:1;const k=ac.createDynamicsCompressor();
+    // Rösten går rakt ut. Allt annat (havet, musiken, bubblorna) går genom sank, som sänker det medan Mås talar (mätt: minst 17 dB under rösten)
+    ut.connect(k);sank=ac.createGain();sank.gain.value=NIVA;k.connect(sank);sank.connect(ac.destination);rut=ac.createGain();rut.gain.value=av?0:1;rut.connect(ac.destination);mus=ac.createGain();mus.gain.value=.55;mus.connect(ut);rost=ac.createGain();matare=ac.createAnalyser();matare.fftSize=512;matt=new Uint8Array(512);rost.connect(matare);rost.connect(rut);
     const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,SR);s.connect(ut);s.start();ac.resume();setInterval(tick,110);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)ac.suspend();else ac.resume()});
   }
@@ -73,11 +75,12 @@ const Ljud=(()=>{
     if(!v)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf('hav',()=>{const n=6*SR,d=new Float32Array(n),r=slump(3);let a=0,b=0;for(let i=0;i<n;i++){a+=.02*((r()*2-1)-a);b+=.05*(a-b);d[i]=b*9*(1+.4*Math.sin(TAU*i/n*2))}const o=SR>>1;for(let i=0;i<o;i++){const k=i/o;d[i]=d[i]*k+d[n-o+i]*(1-k)}return d.subarray(0,n-o)});s.loop=true;s.playbackRate.value=v==='djup'?.6:v==='ark'?.85:1;g.gain.value=0;g.gain.setTargetAtTime(.5,ac.currentTime,.8);s.connect(g);g.connect(ut);s.start();brus={s,g}}
   // ── rösten ──
   const hamta=id=>roster[id]||(roster[id]=fetch('rost/'+Sprak.kod+'/'+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,nej)=>ac.decodeAudioData(a,ok,nej))).catch(()=>{delete roster[id];return null}));
+  function dampa(pa){if(!ac)return;clearTimeout(slapp);const s=(v,k)=>sank.gain.setTargetAtTime(v,ac.currentTime,k);if(pa)s(NIVA*UNDER,.07);else slapp=setTimeout(()=>s(NIVA,.6),450)}
   function tyst(){if(nu){const n=nu;nu=null;try{n.s&&n.s.stop()}catch(e){}n.klar()}}
-  function sag(id){tyst();return new Promise(klar=>{const min=nu={klar:()=>{if(ac)mus.gain.setTargetAtTime(.55,ac.currentTime,.5);klar()}},langd=900+O(id).length*62;
+  function sag(id){tyst();return new Promise(klar=>{const min=nu={klar:()=>{dampa(false);klar()}},langd=900+O(id).length*62;
     const utan=()=>setTimeout(()=>{if(nu===min){nu=null;min.klar()}},langd);if(!ac||av){utan();return}
-    hamta(id).then(b=>{if(nu!==min)return;if(!b){utan();return}const s=min.s=ac.createBufferSource();s.buffer=b;s.connect(rost);mus.gain.setTargetAtTime(.20,ac.currentTime,.12);s.onended=()=>{if(nu===min){nu=null;min.klar()}};s.start()})})}
-  function mun(){if(!nu||!nu.s)return nu?.25+.25*Math.sin(performance.now()*.02):0;matare.getByteTimeDomainData(matt);let m=0;for(let i=0;i<512;i+=4)m=Math.max(m,Math.abs(matt[i]-128));return Math.min(1,m/52)}
-  function tysta(v){av=v;try{localStorage.setItem('ua_barn_tyst',v?'1':'0')}catch(e){}if(ac)ut.gain.setTargetAtTime(v?0:1,ac.currentTime,.05)}
+    hamta(id).then(b=>{if(nu!==min)return;if(!b){utan();return}const s=min.s=ac.createBufferSource();s.buffer=b;s.connect(rost);dampa(true);s.onended=()=>{if(nu===min){nu=null;min.klar()}};s.start()})})}
+  function mun(){if(!nu||!nu.s)return nu?.25+.25*Math.sin(performance.now()*.02):0;matare.getByteTimeDomainData(matt);let m=0;for(let i=0;i<512;i+=4)m=Math.max(m,Math.abs(matt[i]-128));return Math.min(1,m/84)}
+  function tysta(v){av=v;try{localStorage.setItem('ua_barn_tyst',v?'1':'0')}catch(e){}if(ac)for(const g of [ut,rut])g.gain.setTargetAtTime(v?0:1,ac.currentTime,.05)}
   return {start,varld:byt,en,ton,sag,tyst,mun,tysta,hamta:id=>{if(ac)hamta(id)},get av(){return av},get talar(){return !!nu},borja:()=>{nr=0}};
 })();
