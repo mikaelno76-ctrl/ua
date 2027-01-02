@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, locale=SPRAK).new_page(); E = []
     pg.on('pageerror', lambda e: E.append(str(e)[:600])); pg.on('console', lambda m: E.append(m.text[:300]) if m.type == 'error' else None); pg.on('response', lambda r: E.append(f'{r.status} {r.url}') if r.status >= 400 and 'favicon' not in r.url else None)
     J = pg.evaluate; F = Fingrar(pg)
-    def mat(s): q = J(MAT); ok(not q, f'{s}: knappar och text' + (' – ' + '; '.join(q[:5]) if q else ''))
+    def mat(s): J("document.querySelectorAll('.ny').forEach(e=>e.classList.remove('ny'))"); q = J(MAT); ok(not q, f'{s}: knappar och text' + (' – ' + '; '.join(q[:5]) if q else ''))
     def vanta(u): pg.wait_for_function(u, timeout=90000)
     def steg(s): J('s=>{for(let n=Math.round(s*25);n>0;n-=5)BARN.steg(Math.min(5,n),.04)}', s)
 

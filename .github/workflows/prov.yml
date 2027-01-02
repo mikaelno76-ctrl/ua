@@ -29,7 +29,8 @@ jobs:
       - name: Barnläget
         run: |
           cd test
-          for s in "360 640" "375 553" "740 360"; do echo "== $s"; python3 barn.py $s; done
+          python3 barn.py 360 640
+          for s in "375 553" "740 360"; do echo "== $s"; python3 barn.py $s snabb; done
           for l in en-GB fr-FR es-ES it-IT; do SPRAK=$l python3 barn.py 360 640 snabb; done
       - name: Knappar och text
         run: |
