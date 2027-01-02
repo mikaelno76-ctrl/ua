@@ -8,7 +8,7 @@ on:
 jobs:
   prov:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,11 @@ jobs:
           for s in "390 844" "375 553" "667 331"; do echo "== $s"; python3 fingrar.py $s; done
           for s in "360 640" "667 331"; do echo "== övningen $s"; python3 ovning.py $s; done
           for l in en-GB fr-FR es-ES it-IT; do SPRAK=$l python3 ovning.py 360 640; done
+      - name: Barnläget
+        run: |
+          cd test
+          for s in "360 640" "375 553" "740 360"; do echo "== $s"; python3 barn.py $s; done
+          for l in en-GB fr-FR es-ES it-IT; do SPRAK=$l python3 barn.py 360 640 snabb; done
       - name: Knappar och text
         run: |
           cd test

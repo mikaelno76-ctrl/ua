@@ -24,6 +24,8 @@ Det här gäller Claude, ChatGPT, Gemini och människor.
 | `betyg.js` | Stjärnbetyget under slutrapporten |
 | `relationspiloten.js` | Rutan om Relationspiloten, sist i slutrapporten. Visas bara när uppdraget är löst utan förluster. Reglerna står överst i filen |
 | `style.css` | Utseendet och layouten för stående, liggande och låga skärmar |
+| `barn/` | Barnläget, ett eget litet spel med egen motor. Se nedan |
+| `verktyg/barn/` | Programmen som gjorde djuren, öarna, bilderna och rösten till barnläget |
 
 ## Kör proven efter varje ändring
 
@@ -34,6 +36,7 @@ cd test
 python3 fingrar.py 390 844 && python3 fingrar.py 375 553 && python3 fingrar.py 667 331
 python3 ovning.py 360 640 && python3 ovning.py 667 331
 python3 mobilkoll.py 360 640 && python3 mobilkoll.py 667 331
+python3 barn.py 360 640 && python3 barn.py 667 331        # barnläget, några minuter styck
 SPRAK=fr-FR python3 mobilkoll.py 360 640   # franskan är längst; ta den när text ändrats
 ```
 
@@ -48,6 +51,27 @@ Alla ska sluta med att allt gick bra, och `mobilkoll.py` med 0 fynd. De körs oc
 - **Övningen ska gå att klara genom att bara följa tummen.** Det är vad `ovning.py` prövar. Lägg inte till ett steg utan att ta bort ett. Den kommer av sig själv första gången (`ua.ovat`) och går alltid att hoppa över.
 - **Kort resa.** En resa ska ta ungefär tre minuter, och spelaren ska styra inom tio sekunder från start.
 - Tiden står stilla när kartan eller understödet är uppe.
+
+## Barnläget
+
+Överst på startsidan väljer man Vuxen eller Barn. Barn leder till `barn/`, där en knubbig orange ubåt med kapten Mås i glaskupolen åker runt fyra öar: Östersjön, Korallön, Arktis och Djuphavet, med sex djur i varje. Idén kom från ett barn i taxin.
+
+| Fil i `barn/` | Vad den gör |
+|---|---|
+| `spel.js` | Ubåten, kameran, bubblorna, upptäckterna, rutorna |
+| `djur.js` | Hur varje djur simmar (`upp`), ritas (`rita`) och svarar på en bubbla (`reag`) |
+| `varldar.js` | Vattnets färg, bottnens form och var allt står |
+| `motor.js` | Grafiken i WebGL 2, utan bibliotek. Djuren böjs i skuggningsprogrammet |
+| `ljud.js` | Ljud och musik räknas fram. Bubbelknappen spelar Blinka lilla stjärna, en ton per tryck |
+| `texter.js` | Alla ord på fem språk, och det som rösten läser |
+
+Det här ska vara kvar:
+
+- **Inga vapen, ingen som jagar eller äter någon, inget att förlora.** Inga poäng och ingen tid.
+- **Ett barn som inte kan läsa ska kunna leka själv.** Allt viktigt är en bild, och allt som står sägs också av kapten Mås.
+- **Det stora trycket gör alltid något.** Varje djur svarar på bubblan på sitt eget sätt.
+- **Inga annonser, inget betyg, ingen statistik och inga länkar ut** i barnläget. Djurboken sparas bara i telefonen (`ua_barn_v1`).
+- **Faktan ska vara sann.** Ändras en mening måste rösten göras om (`verktyg/barn/rost.py`), annars säger den något annat än det som står.
 
 ## Språken
 

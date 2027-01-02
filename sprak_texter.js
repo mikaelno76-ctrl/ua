@@ -1,6 +1,9 @@
 // Översättningarna till Språngskiktet: [svenska, engelska, franska, spanska, italienska].
 // Svenskan är nyckeln och måste vara exakt samma som i koden. {0}, {1} … byts mot tal och namn.
 Sprak.texter([
+['Välj spel','Choose game','Choisir le jeu','Elegir juego','Scegli il gioco'],
+['Vuxen','Adult','Adulte','Adulto','Adulto'],
+['Barn','Child','Enfant','Niño','Bambino'],
 // ---- startskärmen och knapparna ----
 ['Öster om Gotland','East of Gotland','À l’est de Gotland','Al este de Gotland','A est di Gotland'],
 ['Välj resa','Choose a patrol','Choisir une patrouille','Elige patrulla','Scegli la missione'],

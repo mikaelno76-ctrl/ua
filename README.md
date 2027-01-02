@@ -16,6 +16,14 @@ Första versionen gjordes av ChatGPT och finns kvar i grenen `chatgpt-original`.
 
 På dator: WASD eller piltangenter styr, mellanslag skjuter, E ger understöd, K öppnar kartan, T byter mål och Esc pausar.
 
+## För barn
+
+Tryck på **Barn** överst på startsidan. Då byts stridsubåten mot en knubbig orange ubåt med kapten Mås i glaskupolen, och i stället för konvojer väntar fyra öar med sex djur var: Östersjön, Korallön, Arktis och Djuphavet. Håll fingret i vattnet för att åka, och tryck på den stora bubblan för att se vad djuren hittar på. Det finns inga vapen, inga poäng och inget man måste läsa, för kapten Mås berättar på svenska, engelska, franska, spanska och italienska.
+
+![Kapten Mås vid korallön](barn/delning.jpg)
+
+Rösten är gjord av ett talprogram, Supertonic 3. Djuren, öarna, ljuden och musiken är gjorda för spelet.
+
 ## Resorna
 
 | Resa | Nytt | Vad man lär sig |
@@ -40,9 +48,10 @@ Vill du prova på egen dator: ladda ner mappen och öppna `index.html`.
 node test/regler.js                  reglerna, och att varje resa går att klara
 cd test && python3 fingrar.py 390 844    spelar med riktiga fingertryck, också två samtidigt
 cd test && python3 mobilkoll.py 360 640  mäter knappar och text
+cd test && python3 barn.py 360 640       barnläget: alla hav, alla djur, boken
 ```
 
-De två sista behöver `pip install playwright pillow` och Chrome. Proven körs också av sig själva på GitHub när något ändras.
+De tre sista behöver `pip install playwright pillow` och Chrome. Proven körs också av sig själva på GitHub när något ändras.
 
 Inte provat: en riktig telefon i handen, ljudet och hur vibrationen känns.
 

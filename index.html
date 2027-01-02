@@ -59,6 +59,7 @@
     <h1>SPRÅNGSKIKTET</h1>
     <div id="location">Öster om Gotland</div>
   </div>
+  <nav id="aldrar" aria-label="Välj spel"><span aria-current="page">Vuxen</span><a href="barn/" id="tillbarn"><img src="barn/knubbis.webp" alt="" width="40" height="34">Barn</a></nav>
   <div id="sprakval"></div>
   <div id="startActions">
     <div id="resor" role="group" aria-label="Välj resa"></div>
@@ -125,6 +126,7 @@
 <script>
 Sprak.sida(document.getElementById('stage'));
 document.getElementById('sprakval').append(Sprak.flaggor());
+document.getElementById('tillbarn').href='barn/'+location.search;
 if(Sprak.kod!=='sv')document.title='Språngskiktet – '+Txt('Öster om Gotland');
 document.documentElement.style.setProperty('--ny',{sv:"'NY'",en:"'NEW'",fr:"'NEUF'",es:"'NUEVO'",it:"'NUOVO'"}[Sprak.kod]);
 </script>

@@ -1,0 +1,18 @@
+# De runda bilderna av öarna och delningsbilden, tagna ur spelet
+import os; BARN=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','barn'))+'/'; HAR=os.path.dirname(os.path.abspath(__file__))+'/'; BILD=os.environ.get('BILD','/tmp/barn_')
+import sys,threading,http.server,io; from playwright.sync_api import sync_playwright; from PIL import Image,ImageEnhance
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(s,*a,**k): super().__init__(*a,directory=BARN[:-5],**k)
+    def log_message(s,*a): pass
+h=http.server.ThreadingHTTPServer(('127.0.0.1',0),H); threading.Thread(target=h.serve_forever,daemon=True).start(); UT=BARN
+S={'ost':[['grasal',0,-.9,-3.2,-.6,-.35,.14,5.4],['manet',1,2.5,-4.1,-.6,0,0,2.5],['stromming',0,-1.6,-5.0,-2.2,0,0]],'trop':[['skoldpadda',0,1.9,-2.5,-.8,-2.7,.15,4.0],['clownfisk',0,-1.9,-3.0,.4,-.4,0,2.9],['fjarilsfisk',0,.4,-4.9,-.2,-.3,0,2.3]],'ark':[['isbjorn',0,-1.9,-.35,-1,-.4,.06,4.6],['vitval',0,.9,-3.5,-.9,-.4,.18,5.6],['kammanet',0,-2.4,-4.2,-.6,0,0,2.0]],'djup':[['delfin',0,-1.3,-1.9,-.6,-.35,.35,4.6],['dumbo',0,2.1,-3.6,.2,-2.3,0,3.0],['klumpfisk',0,-1.5,-4.9,-1.2,-.4,0,3.4]]}
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--mute-audio']); B=[]
+    for v,L in S.items():
+        s=b.new_page(viewport=dict(width=430,height=430),device_scale_factor=2); s.goto(f'http://127.0.0.1:{h.server_port}/barn/?prov=1'); s.wait_for_timeout(500); s.evaluate('v=>BARN.dyk(v)',v); s.wait_for_function("!document.getElementById('spel').hidden",timeout=60000)
+        s.evaluate('''L=>{const B=BARN;B.stopp();B.bat.x=0;B.bat.y=-3;for(let i=0;i<50;i++)B.steg(1,.04);B.bat.x=45;B.cam.x=0;B.cam.y=-.75;const V={};for(const a of B.D){a.x=30+Math.random();}
+          for(const [n,i,x,y,z,g,st,s] of L){const a=B.D.filter(q=>q.n===n&&!q.bak)[i];if(a.stim){const dx=x-a.f[0].x,dy=y-a.f[0].y;a.f.forEach((f,k)=>{f.x=x+f.px*2.2;f.y=y+f.py*1.0;f.z=z+f.pz;f.g=.05;f.st=0});a.x=x}else{Object.assign(a,{x,y,z,gir:g,stig:st,hopp:null,r:null});if(s)a.s=s}}
+          document.querySelectorAll('#spel>*:not(#hav)').forEach(e=>e.style.visibility='hidden');B.BUB.length=0;B.rita()}''',L); i=Image.open(io.BytesIO(s.screenshot())).convert('RGB').resize((400,400),Image.LANCZOS); i=ImageEnhance.Contrast(ImageEnhance.Color(i).enhance(1.35)).enhance(1.10); i.save(UT+f'o_{v}.webp',quality=82,method=6); B.append(i); s.close()
+    s=b.new_page(viewport=dict(width=1200,height=630),device_scale_factor=1); s.goto(f'http://127.0.0.1:{h.server_port}/barn/?prov=1'); s.wait_for_timeout(500); s.evaluate("BARN.dyk('trop')"); s.wait_for_function("!document.getElementById('spel').hidden",timeout=60000)
+    s.evaluate('''()=>{const B=BARN;B.stopp();B.bat.x=9.5;B.bat.y=-13;for(let i=0;i<60;i++)B.steg(1,.04);const t=B.D.find(a=>a.n==='skoldpadda'),m=B.D.find(a=>a.n==='manta'),p=B.D.find(a=>a.n==='igelkottsfisk');Object.assign(t,{x:B.cam.x+5.2,y:B.cam.y+2.4,z:-1.2,gir:-2.7,stig:.12,roll:-.4});Object.assign(m,{x:B.cam.x-6,y:B.cam.y+3.2,z:-3,gir:-.4,stig:.15,roll:.7});Object.assign(p,{x:B.cam.x-4.6,y:B.cam.y-.9,z:-.5,gir:-.4,stig:0,roll:0,puff:1});B.bat.mun=.8;document.querySelectorAll('#spel>*:not(#hav)').forEach(e=>e.style.visibility='hidden');B.rita()}'''); d=Image.open(io.BytesIO(s.screenshot())).convert('RGB'); d.save(UT+'delning.jpg',quality=84,optimize=True); b.close()
+c=Image.new('RGB',(1600,1240)); [c.paste(a,(400*i,0)) for i,a in enumerate(B)]; c.paste(d,(200,405)); c.save(BILD+'c.png')

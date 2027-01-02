@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8fdcf2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kapten Mås">
+<meta name="description" content="Dyk med kapten Mås i en knubbig liten ubåt och titta på djuren i fyra olika hav. För barn. Inga vapen, inga poäng och inget att läsa.">
+<meta property="og:title" content="Språngskiktet för barn">
+<meta property="og:description" content="Dyk med kapten Mås och titta på djuren i fyra olika hav.">
+<meta property="og:image" content="https://mikaelno76-ctrl.github.io/ua/barn/delning.jpg">
+<title>Språngskiktet för barn</title>
+<link rel="icon" href="ikon.png">
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="preload" href="rund.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="barn.css">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="i-hem" viewBox="0 0 24 24"><path d="M3 18.5q2.2-1.8 4.5 0t4.5 0 4.5 0 4.5 0M5.5 15.4C7 12.6 9.3 11.4 12 11.4s5 1.2 6.5 4M12 11.4c-.3-3 .2-5 1.2-6.6M13.2 4.8c-2-1.6-4.3-1.2-5.6.5M13.2 4.8c1.9-1.5 4.3-1 5.4 1M13.2 4.8c1.2.7 2 2 1.9 3.6M13.2 4.8c-1.6.4-2.8 1.6-3 3.2"/></symbol>
+<symbol id="i-bok" viewBox="0 0 24 24"><path d="M12 6.2C9.8 4.6 6.6 4.2 3.5 4.7v13.6c3.1-.5 6.3-.1 8.5 1.5 2.2-1.6 5.4-2 8.5-1.500V4.700C17.4 4.2 14.2 4.6 12 6.200Zm0 0v13.6"/></symbol>
+<symbol id="i-pa" viewBox="0 0 24 24"><path d="M3 9.500h3.800l5-4.300v13.600l-5-4.300H3ZM15.5 9a4.4 4.4 0 0 1 0 6M18.3 6.200a8.3 8.3 0 0 1 0 11.6"/></symbol>
+<symbol id="i-av" viewBox="0 0 24 24"><path d="M3 9.500h3.800l5-4.300v13.600l-5-4.300H3ZM16 9.500l5 5m-5 0 5-5"/></symbol>
+<symbol id="i-stang" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs></svg>
+
+<main id="start">
+  <div id="himmel" aria-hidden="true"><b></b><i></i><i></i></div>
+  <div id="vatten" aria-hidden="true"><svg viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 22Q50 4 100 22T200 22 300 22 400 22 500 22 600 22 700 22 800 22 900 22 1000 22 1100 22 1200 22V40H0Z"/></svg></div>
+  <div id="ovanrad">
+    <nav id="byt"><a id="lvuxen" href="../"></a><span id="lbarn" aria-current="page"></span></nav>
+    <button id="bokknapp" class="rund"><svg><use href="#i-bok"/></svg></button>
+    <button class="rund ljud"><svg class="pa"><use href="#i-pa"/></svg><svg class="tyst"><use href="#i-av"/></svg></button>
+  </div>
+  <button id="mas"><img src="knubbis.webp" alt="" width="520" height="470" draggable="false"></button>
+  <div id="valj">
+    <h1 id="rubrik"></h1>
+    <div id="oar"></div>
+  </div>
+  <div id="flaggor"></div>
+</main>
+
+<div id="ladda" role="status" hidden><div class="ring"><i></i><i></i><i></i></div><span id="laddtext"></span></div>
+<div id="fel" role="alert" hidden><p id="feltext"></p><button id="igen" class="knapp"></button><a id="felvuxen" class="knapp" href="../"></a></div>
+
+<section id="spel" hidden>
+  <canvas id="hav" role="img"></canvas>
+  <button id="hem" class="rund"><svg><use href="#i-hem"/></svg></button>
+  <button class="rund ljud"><svg class="pa"><use href="#i-pa"/></svg><svg class="tyst"><use href="#i-av"/></svg></button>
+  <div id="rad"></div>
+  <div id="ruta" aria-live="polite"><img src="mas.webp" alt="" width="200" height="200"><div><b id="rnamn"></b><span id="rtext"></span></div></div>
+  <button id="pil"><i></i><span id="pilbild" class="djurbild"></span></button>
+  <div id="hand" aria-hidden="true"><svg viewBox="0 0 48 60"><path d="M17 56C9 47 5 41 4 35c-1-4 4-6 7-2l5 6V10c0-6 9-6 9 0v15c2-3 8-2 8 2 3-2 8 0 8 4 3-1 6 1 6 5v6c0 6-2 10-5 14Z"/></svg></div>
+  <button id="bubbla"><i></i><i></i><i></i></button>
+</section>
+
+<section id="bok" role="dialog" aria-modal="true" aria-labelledby="bokrubrik" hidden>
+  <header><h2 id="bokrubrik"></h2><button id="bokstang" class="rund"><svg><use href="#i-stang"/></svg></button></header>
+  <div id="bokrutor"></div>
+  <p id="bokrad" aria-live="polite"></p>
+</section>
+<script src="../sprak.js"></script>
+<script src="texter.js"></script>
+<script src="varldar.js"></script>
+<script src="ljud.js"></script>
+<script src="motor.js"></script>
+<script src="djur.js"></script>
+<script src="spel.js"></script>
+</body>
+</html>

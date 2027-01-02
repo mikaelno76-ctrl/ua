@@ -38,6 +38,12 @@ h1{font:700 min(9.45vw,12.3vh)/1.2 Strids,Impact,sans-serif;transform:scaleX(1.0
 /* Flaggorna: längst ner på en stående skärm, uppe till vänster på en liggande */
 #sprakval{position:absolute;left:0;right:0;bottom:max(1.2vh,var(--bottom) - 8px);pointer-events:none}
 #sprakval .flaggor{pointer-events:auto;width:max-content;margin:0 auto}
+/* Vuxen eller barn: barnens dykning ligger i mappen barn */
+#aldrar{position:absolute;left:var(--left);top:var(--top);display:flex;gap:2px;padding:3px;border-radius:30px;background:#031c30cc;border:1px solid #cae8f257;font:700 18px/1 Brygga,sans-serif;letter-spacing:.03em}
+#aldrar>*{min-height:48px;min-width:64px;padding:0 14px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:7px;color:#e6f6fa;text-decoration:none}
+#aldrar span{background:#ffcc51;color:#061d2a}
+#aldrar a{padding-left:8px}#aldrar img{width:40px;height:34px;object-fit:contain}
+#aldrar a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* De fem resorna: en siffra och de kronor man har tjänat */
 #resor{display:flex;gap:8px}
 .resa{width:56px;height:58px;flex-direction:column;gap:1px;border-radius:9px;border:1px solid #b2e8ff55;background:#052235d9;color:#d7eef3;box-shadow:0 3px 12px #01091066}
@@ -201,7 +207,7 @@ body.vanster .rad{flex-direction:row-reverse;border-left:1px solid #9bd3e24a;bor
 @media(max-width:370px){#readout{padding:0 7px;gap:6px}#tools{gap:6px}#readout .meter{gap:3px}#hud:not([hidden])~#tools #expand,#karta:not([hidden])~#tools #expand{display:none}#choices button{font-size:17px;padding:8px 6px}}
 /* Låga stående skärmar, som en liten iPhone i Safari */
 @media(max-height:600px) and (max-aspect-ratio:1/1){
- #brand{top:6%;height:20%}
+ #brand{top:10%;height:17%}#brand .crest{display:none}
  #startActions{gap:8px}
  #start{height:56px}
  .quiet{min-height:48px}
@@ -222,6 +228,7 @@ body.vanster .rad{flex-direction:row-reverse;border-left:1px solid #9bd3e24a;bor
  #startActions{flex-direction:row;gap:12px;bottom:var(--bottom)}
  #sprakval{left:var(--left);right:auto;top:var(--top);bottom:auto}
  #sprakval .flaggor{display:grid;grid-template-columns:repeat(3,48px);margin:0}
+ #aldrar{left:auto;right:var(--right);top:calc(var(--top) + 54px)}
  #resor{gap:6px}.resa{width:48px;height:50px}.resa b{font-size:22px}
  #start{height:50px;min-height:50px;min-width:0;font-size:20px;padding:6px 18px}
  #guide{font-size:18px;padding:3px 8px}
